@@ -1,0 +1,427 @@
+<title>Wegdekwijzer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: kaart links (groot), paneel rechts met uitleg, knoppen en details. Op een telefoon: kaart boven, paneel eronder. */
+:root {
+  --bg: #f3f4f1;
+  --panel: #ffffff;
+  --ink: #1d2320;
+  --muted: #5d6762;
+  --line: #d9ddd8;
+  --land: #e6e9e3;
+  --landline: #c7ccc5;
+  --water: #dfe7ec;
+  --accent: #1f5fa8;
+  --good: #2e8b4a;
+  --warn: #d9a316;
+  --bad: #c8322b;
+  --unknown: #9aa29d;
+  --sel: #111;
+  --font-display: "Overpass", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Overpass", "Segoe UI", system-ui, sans-serif;
+  --font-data: "Overpass Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #151918; --panel: #1d2220; --ink: #e8ece9; --muted: #a2aca6; --line: #313935;
+    --land: #232927; --landline: #3a433f; --water: #18202a; --accent: #6ea8ec;
+    --good: #4fb56c; --warn: #e8b931; --bad: #ec5a50; --unknown: #6d7571; --sel: #fff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #151918; --panel: #1d2220; --ink: #e8ece9; --muted: #a2aca6; --line: #313935;
+  --land: #232927; --landline: #3a433f; --water: #18202a; --accent: #6ea8ec;
+  --good: #4fb56c; --warn: #e8b931; --bad: #ec5a50; --unknown: #6d7571; --sel: #fff;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { display: flex; align-items: center; gap: 10px; }
+.shield { font-family: var(--font-display); font-weight: 800; font-size: 13px; color: #fff; background: #c8322b; border-radius: 4px; padding: 3px 7px 1px; letter-spacing: .02em; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: 20px; margin: 0; letter-spacing: -.01em; }
+.sub { color: var(--muted); font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-left: auto; font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 18px; height: 5px; border-radius: 3px; display: inline-block; }
+.legend b { font-family: var(--font-data); font-weight: 600; font-variant-numeric: tabular-nums; }
+.mapwrap { position: relative; min-width: 0; min-height: 0; background: var(--water); overflow: hidden; touch-action: none; }
+canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+canvas.drag { cursor: grabbing; }
+.zoom { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.zoom button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 18px; font-family: var(--font-display); cursor: pointer; }
+.zoom button:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.status { position: absolute; left: 12px; bottom: 12px; font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+aside { overflow-y: auto; border-left: 1px solid var(--line); background: var(--panel); padding-block: 16px 24px; padding-left: 20px; padding-right: max(20px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+h2 { font-family: var(--font-display); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.empty { color: var(--muted); font-size: 14px; }
+.loc { font-family: var(--font-display); font-weight: 800; font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hm { font-family: var(--font-data); font-size: 13px; font-weight: 600; background: #2f6b3b; color: #fff; padding: 2px 6px; border-radius: 3px; }
+.big { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 4px; }
+.big strong { font-family: var(--font-display); font-weight: 800; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: #fff; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 12px 0 0; font-size: 14px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+dd small { color: var(--muted); }
+.flag { margin-top: 10px; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ctl { display: grid; gap: 14px; }
+.ctl label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 14px; }
+.ctl label output { font-family: var(--font-data); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ctl label input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.ctl .hint { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.check { display: flex !important; gap: 8px; align-items: flex-start; }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.formula { font-family: var(--font-data); font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; line-height: 1.6; overflow-x: auto; white-space: pre; }
+.note { font-size: 13px; color: var(--muted); }
+.reset { justify-self: start; font: inherit; font-size: 13px; border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+@media (max-width: 820px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 62vh auto; height: auto; }
+  aside { border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .legend { margin-left: 0; }
+}
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand"><span class="shield">A</span><div><h1>Wegdekwijzer</h1><div class="sub">Testversie · voorspelde jaren tot onderhoud per 100 m rijbaan</div></div></div>
+    <div class="legend" id="legend" aria-label="Legenda">
+      <span><i style="background:var(--good)"></i>&gt; 3 jaar <b id="n-good">–</b></span>
+      <span><i style="background:var(--warn)"></i>1 – 3 jaar <b id="n-warn">–</b></span>
+      <span><i style="background:var(--bad)"></i>&lt; 1 jaar <b id="n-bad">–</b></span>
+      <span id="leg-unknown" hidden><i style="background:var(--unknown)"></i>leeftijd onbekend <b id="n-unk">–</b></span>
+    </div>
+  </header>
+
+  <div class="mapwrap" id="mapwrap">
+    <canvas id="map" aria-label="Kaart van de rijkswegen, gekleurd naar verwachte jaren tot onderhoud"></canvas>
+    <div class="zoom"><button id="zin" aria-label="Inzoomen">+</button><button id="zout" aria-label="Uitzoomen">−</button><button id="zhome" aria-label="Heel Nederland" style="font-size:13px">NL</button></div>
+    <div class="status" id="status">Data laden…</div>
+  </div>
+
+  <aside>
+    <section>
+      <h2>Geselecteerd stuk weg</h2>
+      <div class="card" id="detail"><p class="empty">Klik op een stuk snelweg om te zien hoeveel jaar het nog meegaat en waarom.</p></div>
+    </section>
+
+    <section>
+      <h2>Formule</h2>
+      <div class="formula">levensduur = basis(materiaal)
+          × verkeersfactor
+          × vrachtfactor
+rest      = levensduur − leeftijd</div>
+      <p class="note">Verschuif de knoppen: de kaart rekent meteen opnieuw. Alle getallen staan ook bovenaan het script in dit bestand (PARAMS), zodat je ze daar kunt aanpassen.</p>
+    </section>
+
+    <section>
+      <h2>Instellingen</h2>
+      <div class="ctl" id="ctl"></div>
+    </section>
+
+    <section>
+      <h2>Bronnen</h2>
+      <p class="note">Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025 werkdagintensiteiten, Staat van de Infrastructuur 2026. Aanlegjaar is niet openbaar en wordt geschat uit wisselingen van deklaagtype en afgeronde werken. Dit is een schoolproject, geen officiële voorspelling.</p>
+    </section>
+  </aside>
+</div>
+
+<script>
+/* =====================================================================
+   PARAMS: alle aanpasbare getallen van de voorspelling staan hier.
+   ===================================================================== */
+const PARAMS_STANDAARD = {
+  huidigJaar: 2026,
+  // Gemiddelde levensduur van de deklaag in jaren, per materiaal
+  levensduur: { ZOAB: 12, DAB: 18, CB: 30, Klinkers: 20, onbekend: 12 },
+  // Verkeer: hoe drukker dan de referentie, hoe korter de levensduur
+  intensiteitReferentie: 30700, // voertuigen per werkdag (mediaan van alle rijkswegen)
+  intensiteitGewicht: 0.15,     // 0 = verkeer telt niet mee
+  // Vrachtverkeer: hoger vracht-% dan de referentie = kortere levensduur
+  vrachtReferentie: 16.6,       // procent (mediaan)
+  vrachtGewicht: 0.25,          // 0 = vracht telt niet mee
+  // Onbekende leeftijd: aannemen dat het stuk halverwege zijn levensduur zit
+  onbekendeLeeftijd: 0.5,       // als deel van de levensduur
+  // Is een stuk volgens de data veel ouder dan zijn levensduur? Dan is het
+  // waarschijnlijk ongezien vervangen door hetzelfde materiaal: leeftijd onbekend.
+  ongezienVervangenNa: 1.5,     // keer de levensduur
+  gebruikEersteRegistratie: true, // nieuwe weg in de data = aanlegjaar
+  onbekendGrijs: false,         // stukken zonder bekende leeftijd grijs tonen
+  alleenPlanning2027: false,    // alleen stukken tonen waar RWS onderhoud plant
+  grensGroen: 3,                // meer dan 3 jaar = groen
+  grensGeel: 1                  // 1 tot 3 jaar = geel, minder dan 1 = rood
+};
+
+/* De voorspelling voor één hectovak. Pas dit aan om het model te veranderen. */
+function voorspel(h, P) {
+  const basis = P.levensduur[h.type] ?? P.levensduur.onbekend;
+  let verkeersfactor = 1, vrachtfactor = 1, vrachtPct = null;
+  if (h.intensiteit) {
+    verkeersfactor = clamp(1 - P.intensiteitGewicht * (h.intensiteit / P.intensiteitReferentie - 1), 0.5, 1.3);
+    vrachtPct = (h.middelzwaar + h.zwaar) / h.intensiteit * 100;
+    vrachtfactor = clamp(1 - P.vrachtGewicht * (vrachtPct - P.vrachtReferentie) / P.vrachtReferentie, 0.5, 1.3);
+  }
+  const levensduur = basis * verkeersfactor * vrachtfactor;
+
+  let aanleg = h.aanlegjaar, bron = h.bron;
+  if (aanleg == null && P.gebruikEersteRegistratie && h.eersteRegistratie) { aanleg = h.eersteRegistratie - 1; bron = "eerste"; }
+  let leeftijd = aanleg != null ? Math.max(0, P.huidigJaar - aanleg) : null;
+  if (leeftijd != null && leeftijd > levensduur * P.ongezienVervangenNa) { bron = "te-oud"; leeftijd = null; }
+  const bekend = leeftijd != null;
+  if (!bekend) { leeftijd = levensduur * P.onbekendeLeeftijd; if (bron !== "te-oud") bron = "onbekend"; }
+
+  const rest = levensduur - leeftijd;
+  return { rest, basis, levensduur, leeftijd, aanleg, bekend, bron, verkeersfactor, vrachtfactor, vrachtPct };
+}
+
+function klasse(v, P) {
+  if (P.onbekendGrijs && !v.bekend) return "unknown";
+  if (v.rest > P.grensGroen) return "good";
+  if (v.rest >= P.grensGeel) return "warn";
+  return "bad";
+}
+/* ===================================================================== */
+
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+let P = structuredClone(PARAMS_STANDAARD);
+
+const nf1 = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nf0 = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 0 });
+
+/* ---------- Data ---------- */
+let H = [];        // hectovakken als objecten
+let land = [];     // provincievlakken
+let pred = [];     // voorspelling per hectovak
+let cls = [];      // kleurklasse per hectovak
+let selected = -1;
+
+const LAT0 = 52.2, KX = Math.cos(LAT0 * Math.PI / 180);
+const wx = lon => lon * KX, wy = lat => -lat;
+
+async function load() {
+  const [hv, nl] = await Promise.all([fetch("hectovakken.json").then(r => r.json()), fetch("nl.json").then(r => r.json())]);
+  const f = hv.fields;
+  H = hv.rows.map(r => { const o = {}; f.forEach((k, i) => o[k] = r[i]); o.x1 = wx(o.c[0]); o.y1 = wy(o.c[1]); o.x2 = wx(o.c[2]); o.y2 = wy(o.c[3]); return o; });
+  land = nl.map(ring => ring.map(([lon, lat]) => [wx(lon), wy(lat)]));
+  buildIndex();
+  recompute();
+  fitNL();
+  document.getElementById("status").textContent = `${nf0.format(H.length)} hectovakken · sleep om te schuiven, scroll of knijp om te zoomen`;
+}
+
+/* ---------- Model draaien ---------- */
+function recompute() {
+  const n = { good: 0, warn: 0, bad: 0, unknown: 0 };
+  pred = H.map(h => voorspel(h, P));
+  cls = pred.map((v, i) => { const c = klasse(v, P); if (visible(i)) n[c]++; return c; });
+  document.getElementById("n-good").textContent = nf0.format(n.good);
+  document.getElementById("n-warn").textContent = nf0.format(n.warn);
+  document.getElementById("n-bad").textContent = nf0.format(n.bad);
+  document.getElementById("n-unk").textContent = nf0.format(n.unknown);
+  document.getElementById("leg-unknown").hidden = !P.onbekendGrijs;
+  draw();
+  if (selected >= 0) showDetail(selected);
+}
+function visible(i) { return !P.alleenPlanning2027 || H[i].gepland2027; }
+
+/* ---------- Kaart tekenen ---------- */
+const cv = document.getElementById("map"), ctx = cv.getContext("2d");
+let view = { s: 100, tx: 0, ty: 0 }, dpr = 1;
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  draw();
+}
+function fitNL() {
+  const r = cv.getBoundingClientRect();
+  const minX = wx(3.3), maxX = wx(7.25), minY = wy(53.6), maxY = wy(50.72);
+  view.s = Math.min(r.width / (maxX - minX), r.height / (maxY - minY)) * 0.95;
+  view.tx = r.width / 2 - view.s * (minX + maxX) / 2;
+  view.ty = r.height / 2 - view.s * (minY + maxY) / 2;
+  draw();
+}
+let pending = false;
+function draw() { if (!pending) { pending = true; requestAnimationFrame(render); } }
+function render() {
+  pending = false;
+  if (!cv.width) return;
+  const W = cv.width / dpr, Hh = cv.height / dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = css("--water"); ctx.fillRect(0, 0, W, Hh);
+  const X = x => x * view.s + view.tx, Y = y => y * view.s + view.ty;
+  ctx.fillStyle = css("--land"); ctx.strokeStyle = css("--landline"); ctx.lineWidth = 1;
+  for (const ring of land) {
+    ctx.beginPath();
+    ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  const lw = clamp(view.s / 120, 1.4, 6);
+  const cols = { good: css("--good"), warn: css("--warn"), bad: css("--bad"), unknown: css("--unknown") };
+  ctx.lineCap = "round"; ctx.lineWidth = lw;
+  const x0 = -view.tx / view.s, x1 = (W - view.tx) / view.s, y0 = -view.ty / view.s, y1 = (Hh - view.ty) / view.s;
+  for (const k of ["unknown", "good", "warn", "bad"]) {
+    ctx.strokeStyle = cols[k]; ctx.beginPath();
+    for (let i = 0; i < H.length; i++) {
+      if (cls[i] !== k || !visible(i)) continue;
+      const h = H[i];
+      if (Math.max(h.x1, h.x2) < x0 || Math.min(h.x1, h.x2) > x1 || Math.max(h.y1, h.y2) < y0 || Math.min(h.y1, h.y2) > y1) continue;
+      ctx.moveTo(X(h.x1), Y(h.y1)); ctx.lineTo(X(h.x2), Y(h.y2));
+    }
+    ctx.stroke();
+  }
+  if (selected >= 0) {
+    const h = H[selected];
+    ctx.strokeStyle = css("--sel"); ctx.lineWidth = lw + 6; ctx.globalAlpha = .35;
+    ctx.beginPath(); ctx.moveTo(X(h.x1), Y(h.y1)); ctx.lineTo(X(h.x2), Y(h.y2)); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc((X(h.x1) + X(h.x2)) / 2, (Y(h.y1) + Y(h.y2)) / 2, lw + 5, 0, 2 * Math.PI);
+    ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+
+/* ---------- Klikken: dichtstbijzijnde stuk weg ---------- */
+const CELL = 0.02; const grid = new Map();
+function buildIndex() {
+  H.forEach((h, i) => {
+    const k = Math.floor((h.x1 + h.x2) / 2 / CELL) + "," + Math.floor((h.y1 + h.y2) / 2 / CELL);
+    (grid.get(k) || grid.set(k, []).get(k)).push(i);
+  });
+}
+function pick(px, py) {
+  const x = (px - view.tx) / view.s, y = (py - view.ty) / view.s;
+  const r = 12 / view.s, cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), n = Math.ceil(r / CELL) + 1;
+  let best = -1, bd = r * r;
+  for (let a = cx - n; a <= cx + n; a++) for (let b = cy - n; b <= cy + n; b++) {
+    for (const i of grid.get(a + "," + b) || []) {
+      if (!visible(i)) continue;
+      const d = segDist2(x, y, H[i]); if (d < bd) { bd = d; best = i; }
+    }
+  }
+  return best;
+}
+function segDist2(x, y, h) {
+  const dx = h.x2 - h.x1, dy = h.y2 - h.y1, L = dx * dx + dy * dy;
+  const t = L ? clamp(((x - h.x1) * dx + (y - h.y1) * dy) / L, 0, 1) : 0;
+  const ex = h.x1 + t * dx - x, ey = h.y1 + t * dy - y; return ex * ex + ey * ey;
+}
+
+/* ---------- Details ---------- */
+const BRON = {
+  wissel: a => `${a} <small>(deklaagtype veranderd in de jaardata)</small>`,
+  sdi: a => `${a} <small>(RWS meldt groot onderhoud afgerond)</small>`,
+  eerste: a => `${a} <small>(weg voor het eerst in de data: nieuwe weg)</small>`,
+  "te-oud": () => `onbekend <small>(data te oud, vermoedelijk ongezien vervangen)</small>`,
+  onbekend: () => `onbekend <small>(geen wissel in 2004–2026 gezien)</small>`
+};
+const LABEL = { good: "groen", warn: "geel", bad: "rood", unknown: "onbekend" };
+function showDetail(i) {
+  const h = H[i], v = pred[i], c = cls[i];
+  const naam = h.route || ("weg " + h.weg.replace(/^0+/, ""));
+  const restTxt = v.rest <= 0 ? "0" : nf1.format(v.rest);
+  document.getElementById("detail").innerHTML = `
+    <div class="loc">${naam} ${h.zijde === "R" ? "Re" : "Li"} <span class="hm">${nf1.format(h.hm / 10)}</span></div>
+    <div class="note">${h.district}</div>
+    <div class="big"><strong>${restTxt}</strong><span>jaar tot onderhoud</span>
+      <span class="pill" style="background:var(--${c === "unknown" ? "unknown" : c})">${LABEL[c]}</span></div>
+    ${v.rest <= 0 ? `<div class="note">Volgens de formule is dit stuk al ${nf1.format(-v.rest)} jaar over de verwachte levensduur.</div>` : ""}
+    ${v.bekend ? "" : `<div class="note">Leeftijd geschat op ${nf0.format(P.onbekendeLeeftijd * 100)}% van de levensduur.</div>`}
+    <dl>
+      <dt>Deklaag</dt><dd>${h.type ?? "onbekend"} <small>(basis ${nf0.format(v.basis)} jaar)</small></dd>
+      <dt>Aangelegd</dt><dd>${(BRON[v.bron] || BRON.onbekend)(v.aanleg)}</dd>
+      <dt>Verkeer</dt><dd>${h.intensiteit ? nf0.format(h.intensiteit) + " mvt/werkdag" : "geen INWEVA-data"} <small>× ${nf1.format(v.verkeersfactor)}</small></dd>
+      <dt>Vracht</dt><dd>${v.vrachtPct != null ? nf1.format(v.vrachtPct) + "%" : "–"} <small>× ${nf1.format(v.vrachtfactor)}</small></dd>
+      <dt>Levensduur</dt><dd>${nf1.format(v.levensduur)} jaar</dd>
+      <dt>Leeftijd</dt><dd>${nf1.format(v.leeftijd)} jaar${v.bekend ? "" : " <small>(geschat)</small>"}</dd>
+    </dl>
+    ${h.gepland2027 ? `<div class="flag">RWS plant hier groot onderhoud aan de verharding in 2027.</div>` : ""}
+    ${h.uitgesteld ? `<div class="flag">RWS meldt hier uitgesteld onderhoud aan de verharding.</div>` : ""}
+  `;
+}
+
+/* ---------- Bediening ---------- */
+const CONTROLS = [
+  { k: "levensduur.ZOAB", label: "Levensduur ZOAB", min: 6, max: 20, step: 1, unit: " jr" },
+  { k: "levensduur.DAB", label: "Levensduur dicht asfalt (DAB)", min: 8, max: 30, step: 1, unit: " jr" },
+  { k: "levensduur.CB", label: "Levensduur cementbeton", min: 15, max: 50, step: 1, unit: " jr" },
+  { k: "intensiteitGewicht", label: "Invloed drukte", min: 0, max: 0.5, step: 0.05, hint: "0 = drukte telt niet mee" },
+  { k: "vrachtGewicht", label: "Invloed vrachtverkeer", min: 0, max: 0.5, step: 0.05, hint: "0 = vrachtverkeer telt niet mee" },
+  { k: "onbekendeLeeftijd", label: "Onbekende leeftijd (deel van levensduur)", min: 0, max: 1, step: 0.1, hint: "0,5 = we nemen aan: halverwege" },
+  { k: "ongezienVervangenNa", label: "Ongezien vervangen na (× levensduur)", min: 1, max: 3, step: 0.1, hint: "Ouder dan dit = waarschijnlijk al vervangen" },
+  { k: "onbekendGrijs", label: "Onbekende leeftijd grijs tonen", type: "check" },
+  { k: "alleenPlanning2027", label: "Alleen stukken waar RWS in 2027 onderhoud plant", type: "check" },
+  { k: "gebruikEersteRegistratie", label: "Nieuwe wegen: eerste jaar in data als aanlegjaar", type: "check" }
+];
+const getK = (o, k) => k.split(".").reduce((a, b) => a[b], o);
+const setK = (o, k, v) => { const p = k.split("."); const last = p.pop(); p.reduce((a, b) => a[b], o)[last] = v; };
+function buildControls() {
+  const box = document.getElementById("ctl"); box.innerHTML = "";
+  CONTROLS.forEach((c, n) => {
+    const id = "ctl-" + c.k.replace(".", "-");
+    const lab = document.createElement("label");
+    if (c.type === "check") {
+      lab.className = "check";
+      lab.innerHTML = `<input type="checkbox" id="${id}"><span>${c.label}</span>`;
+      const inp = lab.querySelector("input"); inp.checked = getK(P, c.k);
+      inp.addEventListener("change", () => { setK(P, c.k, inp.checked); recompute(); });
+    } else {
+      lab.innerHTML = `<span>${c.label}</span><output></output><input type="range" id="${id}" min="${c.min}" max="${c.max}" step="${c.step}">${c.hint ? `<span class="hint">${c.hint}</span>` : ""}`;
+      const inp = lab.querySelector("input"), out = lab.querySelector("output");
+      const show = () => out.textContent = (c.step < 1 ? nf1.format(+inp.value) : inp.value) + (c.unit || "");
+      inp.value = getK(P, c.k); show();
+      inp.addEventListener("input", () => { setK(P, c.k, +inp.value); show(); recompute(); });
+    }
+    box.appendChild(lab);
+  });
+  const reset = document.createElement("button"); reset.className = "reset"; reset.textContent = "Standaardwaarden";
+  reset.addEventListener("click", () => { P = structuredClone(PARAMS_STANDAARD); buildControls(); recompute(); });
+  box.appendChild(reset);
+}
+
+/* ---------- Schuiven en zoomen ---------- */
+const ptrs = new Map(); let moved = false, lastPinch = null;
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); moved = false; cv.classList.add("drag"); });
+cv.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const p = ptrs.get(e.pointerId), nx = e.offsetX, ny = e.offsetY;
+  if (ptrs.size === 1) {
+    if (Math.abs(nx - p.x) + Math.abs(ny - p.y) > 2) moved = true;
+    view.tx += nx - p.x; view.ty += ny - p.y; draw();
+  }
+  ptrs.set(e.pointerId, { x: nx, y: ny });
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    if (lastPinch) { zoomAt(cx, cy, d / lastPinch.d); view.tx += cx - lastPinch.cx; view.ty += cy - lastPinch.cy; }
+    lastPinch = { d, cx, cy }; moved = true;
+  }
+});
+function endPtr(e) {
+  const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) lastPinch = null;
+  if (!ptrs.size) cv.classList.remove("drag");
+  if (had && !moved && e.type === "pointerup") { const i = pick(e.offsetX, e.offsetY); if (i >= 0) { selected = i; showDetail(i); draw(); } }
+}
+cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr);
+cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+function zoomAt(px, py, f) {
+  const ns = clamp(view.s * f, 60, 200000); f = ns / view.s;
+  view.tx = px - (px - view.tx) * f; view.ty = py - (py - view.ty) * f; view.s = ns; draw();
+}
+const centre = () => { const r = cv.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
+document.getElementById("zin").onclick = () => zoomAt(...centre(), 1.8);
+document.getElementById("zout").onclick = () => zoomAt(...centre(), 1 / 1.8);
+document.getElementById("zhome").onclick = fitNL;
+new ResizeObserver(resize).observe(document.getElementById("mapwrap"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+buildControls();
+resize();
+load().catch(err => { document.getElementById("status").textContent = "De kaartdata kon niet geladen worden: " + err.message; });
+</script>

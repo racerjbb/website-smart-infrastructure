@@ -518,7 +518,10 @@ async function laadExtra() {
       return { naam, beh, p, bb: [a, b, c, d] };
     });
     EX.forEach((e, k) => { for (let i = 1; i < e.p.length; i++) { const key = Math.floor((e.p[i - 1][0] + e.p[i][0]) / 2 / CELL) + "," + Math.floor((e.p[i - 1][1] + e.p[i][1]) / 2 / CELL); (exGrid.get(key) || exGrid.set(key, []).get(key)).push(k, i); } });
-    for (const [naam, beh, pts] of ej.rows) for (let i = 1; i < pts.length; i++) exKm += Math.hypot((pts[i][0] - pts[i - 1][0]) * KX, pts[i][1] - pts[i - 1][1]) * 111.32;
+    // Lengte per weg, voor minder detail bij uitzoomen: korte en naamloze wegen verdwijnen eerst
+    const perWeg = new Map();
+    ej.rows.forEach(([naam, beh, pts], k) => { let km = 0; for (let i = 1; i < pts.length; i++) km += Math.hypot((pts[i][0] - pts[i - 1][0]) * KX, pts[i][1] - pts[i - 1][1]) * 111.32; EX[k].km = km; exKm += km; perWeg.set(naam + "|" + beh, (perWeg.get(naam + "|" + beh) || 0) + km); });
+    EX.forEach(e => { e.weg = /^[AN]\d/.test(e.naam) ? perWeg.get(e.naam + "|" + e.beh) : 0; });
   }
   if (wj) {
     const bb = pts => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d]; };
@@ -685,11 +688,22 @@ function render() {
   // Overige wegen zonder gegevens: grijs, onder de hectovakken
   if (EX.length && !zicht && !P.alleenPlanning2027) {
     const rand = kaart === "satelliet" || detail > 0.3;
+    // Minder detail bij uitzoomen: heel Nederland toont alleen de langere N-wegen, dun en half doorzichtig;
+    // verder ingezoomd komen alle genummerde wegen erbij en pas daarna de naamloze wegen
+    const minWeg = exMinWeg();
+    const dun = view.s < 1200 ? 0.5 : 0.75;
+    ctx.globalAlpha = view.s < 500 ? 0.55 : view.s < 1200 ? 0.8 : 1;
     for (const pass of rand ? [0, 1] : [1]) {
-      ctx.strokeStyle = pass ? cols.unknown : "rgba(0,0,0,.55)"; ctx.lineWidth = lw * 0.75 + (pass ? 0 : 2.5); ctx.beginPath();
-      for (const e of EX) { if (!inBeeld(e.bb)) continue; e.p.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); }
+      ctx.strokeStyle = pass ? cols.unknown : "rgba(0,0,0,.55)"; ctx.lineWidth = lw * dun + (pass ? 0 : 2.5); ctx.beginPath();
+      for (const e of EX) {
+        if (e.weg < minWeg || !inBeeld(e.bb)) continue;
+        // punten die minder dan 2 px van het vorige punt liggen overslaan
+        let lx = X(e.p[0][0]), ly = Y(e.p[0][1]); ctx.moveTo(lx, ly);
+        for (let i = 1; i < e.p.length; i++) { const x = X(e.p[i][0]), y = Y(e.p[i][1]); if (i < e.p.length - 1 && Math.abs(x - lx) + Math.abs(y - ly) < 2) continue; ctx.lineTo(x, y); lx = x; ly = y; }
+      }
       ctx.stroke();
     }
+    ctx.globalAlpha = 1;
     if (selEx >= 0) { const e = EX[selEx]; ctx.strokeStyle = css("--sel"); ctx.globalAlpha = .35; ctx.lineWidth = lw + 6; ctx.beginPath(); e.p.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke(); ctx.globalAlpha = 1; }
     ctx.lineWidth = lw;
   }
@@ -864,14 +878,16 @@ function pick(px, py) {
   }
   return best;
 }
+function exMinWeg() { return view.s < 500 ? 30 : view.s < 1200 ? 10 : view.s < 3000 ? 0.001 : -1; }
 function pickExtra(px, py) {
+  const minWeg = exMinWeg();
   const x = (px - view.tx) / view.s, y = (py - view.ty) / view.s;
   const r = 10 / view.s, cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), n = Math.ceil(r / CELL) + 1;
   let best = -1, bd = r * r;
   for (let a = cx - n; a <= cx + n; a++) for (let b = cy - n; b <= cy + n; b++) {
     const l = exGrid.get(a + "," + b); if (!l) continue;
     for (let q = 0; q < l.length; q += 2) {
-      const e = EX[l[q]], i = l[q + 1];
+      const e = EX[l[q]], i = l[q + 1]; if (e.weg < minWeg) continue;
       const d = segDist2(x, y, { x1: e.p[i - 1][0], y1: e.p[i - 1][1], x2: e.p[i][0], y2: e.p[i][1] });
       if (d < bd) { bd = d; best = l[q]; }
     }

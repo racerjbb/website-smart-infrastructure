@@ -10,7 +10,7 @@ Interactieve kaart van de rijkswegen (A-wegen en aansluitende N-wegen) met per h
 - Inklapbaar paneel en tijdbalk; met ingeklapt paneel verschijnt de info in een vakje op de kaart
 - Tijdslider en datumvelden om tot 25 jaar vooruit te kijken
 - Zoeken op weg met filter op rijrichting, district en kilometers
-- Routewijzer: onderhoud op je dagelijkse route
+- Routewijzer: onderhoud op je dagelijkse route, van en naar plaatsen, straten en adressen (PDOK Locatieserver)
 - Instellingen (tandwiel): Mode, Kaartweergave en Weergave (donker, licht of zoals het apparaat)
 
 ## Bestanden
@@ -20,6 +20,7 @@ Interactieve kaart van de rijkswegen (A-wegen en aansluitende N-wegen) met per h
 - `plaatsen.json` – woonplaatsen met coördinaten (PDOK Locatieserver)
 - `bruggen.json` – bruggen en viaducten van Rijkswaterstaat met bouwjaar, type en verkeer (`scripts/build_bruggen.py`)
 - `water.json` – meren, rivieren en kanalen uit TOP250NL (`scripts/build_water.py`)
+- `wegen_extra.json` – overige rijks- en provinciale wegen uit het NWB, grijs getekend want zonder gegevens (`scripts/build_wegen_extra.py`)
 - `scripts/` – scripts om de data opnieuw op te bouwen uit de ruwe RWS-bestanden
 
 ## Lokaal bekijken

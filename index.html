@@ -170,8 +170,8 @@ table.kv small { color: var(--muted); }
 .app.tijd-dicht .timebar { padding-block: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
 .klap { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 4px 10px; min-height: 32px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .klap:hover { background: var(--soft); }
-.paneelknop { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 132px; }
-.popup { position: absolute; left: 12px; top: 12px; width: min(340px, calc(100% - 72px)); max-height: calc(100% - 80px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .3); padding: 10px 14px 14px; z-index: 5; }
+.paneelknop { position: absolute; right: 58px; top: 12px; }
+.popup { position: absolute; right: 58px; top: 56px; width: min(340px, calc(100% - 72px)); max-height: calc(100% - 124px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .3); padding: 10px 14px 14px; z-index: 5; }
 .popup[hidden], .kaartmelding[hidden], .m-wegen[hidden] { display: none; }
 .popup h2 { margin-right: 36px; }
 .popup .sluit { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border: 0; background: transparent; color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
@@ -234,8 +234,8 @@ table.kv small { color: var(--muted); }
     </div>
     <span class="search-msg" id="zoekmsg" hidden></span>
     <div class="route" role="search" aria-label="Routewijzer">
-      <input type="text" id="rvan" list="plaatsen" placeholder="Route van" aria-label="Vertrekplaats" autocomplete="off">
-      <input type="text" id="rnaar" list="plaatsen" placeholder="Route naar" aria-label="Bestemming" autocomplete="off">
+      <input type="text" id="rvan" list="plaatsen" placeholder="Route van" aria-label="Vertrek: plaats, straat of adres" autocomplete="off">
+      <input type="text" id="rnaar" list="plaatsen" placeholder="Route naar" aria-label="Bestemming: plaats, straat of adres" autocomplete="off">
       <button type="button" id="rwis" aria-label="Route wissen" hidden>×</button>
       <datalist id="plaatsen"></datalist>
     </div>
@@ -467,6 +467,7 @@ let start = [];    // startmoment eerstvolgend onderhoud (decimaal jaar)
 let achterstallig = [];
 let B = [], predB = [], startB = [], clsB = [], achterB = [];   // bruggen
 let waterVl = [], waterLn = [];   // meren en rivieren
+let EX = [], exGrid = new Map(), selEx = -1, exKm = 0;   // overige rijks- en provinciale wegen zonder gegevens (grijs)
 
 /* ---------- Datums ---------- */
 const vandaag = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); })();
@@ -504,10 +505,21 @@ async function load() {
   laadExtra();
 }
 async function laadExtra() {
-  const [bj, wj] = await Promise.all([
+  const [bj, wj, ej] = await Promise.all([
     fetch("bruggen.json").then(r => r.json()).catch(() => null),
-    fetch("water.json").then(r => r.json()).catch(() => null)
+    fetch("water.json").then(r => r.json()).catch(() => null),
+    fetch("wegen_extra.json").then(r => r.json()).catch(() => null)
   ]);
+  if (ej) {
+    EX = ej.rows.map(([naam, beh, pts]) => {
+      const p = pts.map(([lon, lat]) => [wx(lon), wy(lat)]);
+      let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+      for (const [x, y] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+      return { naam, beh, p, bb: [a, b, c, d] };
+    });
+    EX.forEach((e, k) => { for (let i = 1; i < e.p.length; i++) { const key = Math.floor((e.p[i - 1][0] + e.p[i][0]) / 2 / CELL) + "," + Math.floor((e.p[i - 1][1] + e.p[i][1]) / 2 / CELL); (exGrid.get(key) || exGrid.set(key, []).get(key)).push(k, i); } });
+    for (const [naam, beh, pts] of ej.rows) for (let i = 1; i < pts.length; i++) exKm += Math.hypot((pts[i][0] - pts[i - 1][0]) * KX, pts[i][1] - pts[i - 1][1]) * 111.32;
+  }
   if (wj) {
     const bb = pts => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d]; };
     waterVl = wj.vlakken.map(p => { const r = p.map(ring => ring.map(([lon, lat]) => [wx(lon), wy(lat)])); return { r, bb: bb(r[0]) }; });
@@ -526,7 +538,7 @@ async function laadExtra() {
 function zetStatus() {
   document.getElementById("status").textContent = modus === "bruggen"
     ? (B.length ? `${nf0.format(B.length)} bruggen en viaducten. Slepen om te verschuiven, scrollen om te zoomen.` : "Bruggen laden…")
-    : `${nf0.format(H.length)} hectovakken. Slepen om te verschuiven, scrollen om te zoomen.`;
+    : `${nf0.format(H.length)} hectovakken${EX.length ? `, plus ${nf0.format(exKm)} km overige rijks- en provinciale wegen zonder gegevens (grijs)` : ""}. Slepen om te verschuiven, scrollen om te zoomen.`;
 }
 
 /* ---------- Model draaien ---------- */
@@ -581,7 +593,7 @@ function herkleur() {
   document.getElementById("leg-unknown").hidden = !(modus === "bruggen" ? PB : P).onbekendGrijs;
   if (route) toonRoute();
   draw();
-  if (selected >= 0) showDetail(selected); else leegDetail();
+  if (selected >= 0) showDetail(selected); else if (selEx >= 0 && modus === "wegen" && !zicht) showDetailExtra(selEx); else leegDetail();
 }
 let zicht = null;   // filter van de zoekopdracht (null = geen zoekopdracht)
 let zichtB = null;  // zelfde filter voor de bruggen
@@ -630,14 +642,16 @@ function render() {
   const licht = css("color-scheme") === "light";
   let detail = 0;   // 0..1: hoeveel van de gedetailleerde BRT-kaart over de eigen ondergrond ligt
   if (kaart === "satelliet") {
-    // Luchtfoto alleen boven Nederland (daarbuiten levert PDOK witte tegels)
-    ctx.save(); ctx.beginPath();
+    // Ondergrond: open water in luchtfotokleur, land als reserve zolang de luchtfoto (nog) niet laadt.
+    // PDOK levert boven open water (IJsselmeer, Noordzee) witte tegels; die pixels worden doorzichtig gemaakt.
+    ctx.fillStyle = "#1b3346"; ctx.fillRect(0, 0, W, Hh);
+    ctx.fillStyle = "#2b3a2c"; ctx.beginPath();
     for (const poly of land) for (const ring of poly) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
-    for (const w of waterVl) { if (!inBeeld(w.bb)) continue; const ring = w.r[0]; ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
-    ctx.clip("nonzero");
-    ctx.fillStyle = css("--land"); ctx.fillRect(0, 0, W, Hh);   // reserve als de luchtfoto (nog) niet laadt
-    tekenTegels("luchtfoto", W, Hh, 1, null);
-    ctx.restore();
+    ctx.fill("evenodd");
+    ctx.fillStyle = "#1b3346"; ctx.beginPath();
+    for (const w of waterVl) { if (!inBeeld(w.bb)) continue; for (const ring of w.r) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); } }
+    ctx.fill("evenodd");
+    tekenTegels("luchtfoto", W, Hh, 1);
   } else {
     ctx.fillStyle = css("--land"); ctx.strokeStyle = css("--landline"); ctx.lineWidth = 1; ctx.lineJoin = "round";
     for (const poly of land) {
@@ -661,13 +675,24 @@ function render() {
     // Ingezoomd: gedetailleerde kaart met straten en huizen (BRT-Achtergrondkaart) laten invloeien
     const z = tegelZoom();
     detail = clamp((z - 12) / 1.5, 0, 1);
-    if (detail > 0) tekenTegels(licht ? "brt" : "brtgrijs", W, Hh, detail, licht ? null : "invert(1) hue-rotate(180deg) brightness(1.05) contrast(.85) saturate(.6)");
+    if (detail > 0) tekenTegels(licht ? "brt" : "brtdonker", W, Hh, detail);
   }
   toonKaartmelding(detail);
   const lw = clamp(view.s / 120, 1.4, 6);
   const cols = { good: css("--good"), warn: css("--warn"), bad: css("--bad"), unknown: css("--unknown"), maint: css("--maint") };
   ctx.lineCap = "round"; ctx.lineWidth = lw;
   if (modus === "bruggen") { tekenBruggen(X, Y, x0, x1, y0, y1, cols); tekenRouteEnSelectie(X, Y, lw); return; }
+  // Overige wegen zonder gegevens: grijs, onder de hectovakken
+  if (EX.length && !zicht && !P.alleenPlanning2027) {
+    const rand = kaart === "satelliet" || detail > 0.3;
+    for (const pass of rand ? [0, 1] : [1]) {
+      ctx.strokeStyle = pass ? cols.unknown : "rgba(0,0,0,.55)"; ctx.lineWidth = lw * 0.75 + (pass ? 0 : 2.5); ctx.beginPath();
+      for (const e of EX) { if (!inBeeld(e.bb)) continue; e.p.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); }
+      ctx.stroke();
+    }
+    if (selEx >= 0) { const e = EX[selEx]; ctx.strokeStyle = css("--sel"); ctx.globalAlpha = .35; ctx.lineWidth = lw + 6; ctx.beginPath(); e.p.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.lineWidth = lw;
+  }
   // Op een luchtfoto of detailkaart krijgen de wegen een donkere rand voor contrast
   if (kaart === "satelliet" || detail > 0.3) {
     ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = lw + 2.5; ctx.beginPath();
@@ -734,8 +759,8 @@ function tekenBruggen(X, Y, x0, x1, y0, y1, cols) {
 /* ---------- Kaarttegels (PDOK, Web Mercator) ---------- */
 const TEGELS = {
   brt: { url: (z, x, y) => `https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/${z}/${x}/${y}.png`, max: 19 },
-  brtgrijs: { url: (z, x, y) => `https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/${z}/${x}/${y}.png`, max: 19 },
-  luchtfoto: { url: (z, x, y) => `https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/${z}/${x}/${y}.jpeg`, max: 19 }
+  brtdonker: { url: (z, x, y) => `https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/${z}/${x}/${y}.png`, max: 19, verwerk: "donker" },
+  luchtfoto: { url: (z, x, y) => `https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/${z}/${x}/${y}.jpeg`, max: 19, verwerk: "wit" }
 };
 const tegelCache = new Map(); let tegelsGelukt = 0, tegelsMislukt = 0;
 const TEGEL = 360 * KX;   // breedte van de wereld in kaarteenheden
@@ -745,7 +770,8 @@ function tegel(laag, z, x, y) {
   let t = tegelCache.get(k);
   if (!t) {
     t = { img: new Image(), ok: false, fout: false, gebruikt: 0 };
-    t.img.onload = () => { t.ok = true; tegelsGelukt++; draw(); };
+    t.img.crossOrigin = "anonymous";
+    t.img.onload = () => { t.beeld = verwerkTegel(t.img, TEGELS[laag].verwerk); t.ok = true; tegelsGelukt++; draw(); };
     t.img.onerror = () => { t.fout = true; tegelsMislukt++; draw(); };
     t.img.src = TEGELS[laag].url(z, x, y);
     tegelCache.set(k, t);
@@ -757,23 +783,43 @@ function tegel(laag, z, x, y) {
   t.gebruikt = performance.now();
   return t;
 }
-function tekenTegels(laag, W, Hh, alpha, filter) {
+/* Tegels zelf bewerken (werkt in elke browser, ook Safari zonder canvas-filter):
+   "donker" keert de lichtheid om met behoud van kleur, voor de donkere weergave;
+   "wit" maakt de witte opvultegels van de luchtfoto doorzichtig. */
+function verwerkTegel(img, soort) {
+  if (!soort) return img;
+  try {
+    const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+    for (let i = 0; i < a.length; i += 4) {
+      const r = a[i], gr = a[i + 1], b = a[i + 2];
+      if (soort === "wit") { if (r > 240 && gr > 240 && b > 240) a[i + 3] = 0; continue; }
+      const k = 255 - Math.max(r, gr, b) - Math.min(r, gr, b);   // HSL-lichtheid omkeren
+      // iets minder contrast en een navy tint, passend bij de huisstijl
+      a[i] = (r + k) * 0.8 + 6; a[i + 1] = (gr + k) * 0.8 + 16; a[i + 2] = (b + k) * 0.8 + 34;
+    }
+    g.putImageData(d, 0, 0);
+    return c;
+  } catch (e) { return img; }
+}
+function tekenTegels(laag, W, Hh, alpha) {
   const z = clamp(Math.round(tegelZoom()), 6, TEGELS[laag].max), n = 2 ** z, size = TEGEL / n;
   const tx0 = Math.floor((-view.tx / view.s + TEGEL / 2) / size), tx1 = Math.floor(((W - view.tx) / view.s + TEGEL / 2) / size);
   const ty0 = Math.floor((-view.ty / view.s + TEGEL / 2) / size), ty1 = Math.floor(((Hh - view.ty) / view.s + TEGEL / 2) / size);
   if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 200) return;
-  ctx.save(); ctx.globalAlpha = alpha; if (filter) ctx.filter = filter;
+  ctx.save(); ctx.globalAlpha = alpha;
   ctx.imageSmoothingEnabled = true;
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
     if (ty < 0 || ty >= n) continue;
     const sx = Math.floor((tx * size - TEGEL / 2) * view.s + view.tx), sy = Math.floor((ty * size - TEGEL / 2) * view.s + view.ty);
     const ex = Math.ceil(((tx + 1) * size - TEGEL / 2) * view.s + view.tx), ey = Math.ceil(((ty + 1) * size - TEGEL / 2) * view.s + view.ty);
     const t = tegel(laag, z, tx, ty);
-    if (t.ok) { ctx.drawImage(t.img, sx, sy, ex - sx, ey - sy); continue; }
+    if (t.ok) { ctx.drawImage(t.beeld, sx, sy, ex - sx, ey - sy); continue; }
     // Nog niet geladen: een grovere tegel uit de cache vergroot tonen
     for (let d = 1; d <= 5; d++) {
       const p = tegelCache.get(laag + "/" + (z - d) + "/" + (tx >> d) + "/" + (ty >> d));
-      if (p && p.ok) { const f = 256 / 2 ** d; ctx.drawImage(p.img, (tx % 2 ** d) * f, (ty % 2 ** d) * f, f, f, sx, sy, ex - sx, ey - sy); break; }
+      if (p && p.ok) { const f = 256 / 2 ** d; ctx.drawImage(p.beeld, (tx % 2 ** d) * f, (ty % 2 ** d) * f, f, f, sx, sy, ex - sx, ey - sy); break; }
     }
   }
   ctx.restore();
@@ -817,6 +863,28 @@ function pick(px, py) {
     }
   }
   return best;
+}
+function pickExtra(px, py) {
+  const x = (px - view.tx) / view.s, y = (py - view.ty) / view.s;
+  const r = 10 / view.s, cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), n = Math.ceil(r / CELL) + 1;
+  let best = -1, bd = r * r;
+  for (let a = cx - n; a <= cx + n; a++) for (let b = cy - n; b <= cy + n; b++) {
+    const l = exGrid.get(a + "," + b); if (!l) continue;
+    for (let q = 0; q < l.length; q += 2) {
+      const e = EX[l[q]], i = l[q + 1];
+      const d = segDist2(x, y, { x1: e.p[i - 1][0], y1: e.p[i - 1][1], x2: e.p[i][0], y2: e.p[i][1] });
+      if (d < bd) { bd = d; best = l[q]; }
+    }
+  }
+  return best;
+}
+function showDetailExtra(k) {
+  const e = EX[k], prov = e.beh && e.beh !== "Rijkswaterstaat" && !/^RWS|Rijkswaterstaat/.test(e.beh);
+  zetDetail(`
+    <div class="loc">${esc(e.naam || "Weg")}</div>
+    <div class="note">Wegbeheerder: ${esc(e.beh || "onbekend")}${prov ? " (provincie)" : ""}</div>
+    <div class="big"><strong>Geen informatie</strong><span class="tag"><i style="background:var(--unknown)"></i>grijs</span></div>
+    <div class="note">${prov ? "Voor deze provinciale weg zijn deklaagtype, aanlegjaar en verkeer niet als open data beschikbaar, dus is er geen prognose." : "Deze rijksweg zit (nog) niet in de hectovakkenset met deklaag, aanlegjaar en verkeer, dus is er geen prognose."}</div>`);
 }
 function segDist2(x, y, h) {
   const dx = h.x2 - h.x1, dy = h.y2 - h.y1, L = dx * dx + dy * dy;
@@ -1002,7 +1070,12 @@ cv.addEventListener("pointermove", e => {
 function endPtr(e) {
   const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) lastPinch = null;
   if (!ptrs.size) cv.classList.remove("drag");
-  if (had && !moved && e.type === "pointerup") { const i = pick(e.offsetX, e.offsetY); if (i >= 0) { selected = i; showDetail(i); draw(); } else if (selected >= 0) { selected = -1; leegDetail(); draw(); } }
+  if (had && !moved && e.type === "pointerup") {
+    const i = pick(e.offsetX, e.offsetY); selEx = -1;
+    if (i >= 0) { selected = i; showDetail(i); }
+    else { selected = -1; const k = modus === "wegen" && !zicht ? pickExtra(e.offsetX, e.offsetY) : -1; if (k >= 0) { selEx = k; showDetailExtra(k); } else leegDetail(); }
+    draw();
+  }
 }
 cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr);
 cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
@@ -1194,12 +1267,55 @@ function kortstePad(s0, t) {
   const pad = []; for (let u = t; u !== s0; u = prevN[u]) if (prevE[u] >= 0) pad.push(prevE[u]);
   return pad.reverse();
 }
-function berekenRoute() {
+/* Straten en adressen: PDOK Locatieserver (alleen waar de pagina externe verzoeken mag doen) */
+const LOC = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/";
+const adresCache = new Map(); let locGeblokkeerd = false;
+async function zoekAdres(t) {
+  const q = t.trim(); if (q.length < 3) return undefined;
+  if (adresCache.has(q.toUpperCase())) return adresCache.get(q.toUpperCase());
+  try {
+    const r = await fetch(LOC + "free?rows=1&fl=weergavenaam,centroide_ll,type&fq=type:(adres OR weg OR postcode OR woonplaats OR gemeente)&q=" + encodeURIComponent(q));
+    const doc = (await r.json()).response.docs[0];
+    if (!doc) return undefined;
+    const m = /POINT\(([\d.]+) ([\d.]+)\)/.exec(doc.centroide_ll);
+    const uit = m ? [doc.weergavenaam, +m[1], +m[2]] : undefined;
+    adresCache.set(q.toUpperCase(), uit); if (uit) adresCache.set(uit[0].toUpperCase(), uit);
+    return uit;
+  } catch (e) { locGeblokkeerd = true; return undefined; }
+}
+let suggestieTimer = 0, suggestieNr = 0;
+function suggereer(el) {
+  clearTimeout(suggestieTimer);
+  const q = el.value.trim();
+  if (q.length < 3 || locGeblokkeerd || vindPlaats(q)) return;
+  suggestieTimer = setTimeout(async () => {
+    const nr = ++suggestieNr;
+    try {
+      const r = await fetch(LOC + "suggest?rows=6&fq=type:(adres OR weg OR postcode)&q=" + encodeURIComponent(q));
+      const docs = (await r.json()).response.docs;
+      if (nr !== suggestieNr) return;
+      const dl = document.getElementById("plaatsen");
+      dl.querySelectorAll("option[data-s]").forEach(o => o.remove());
+      for (const d of docs) { const o = document.createElement("option"); o.value = d.weergavenaam; o.dataset.s = "1"; dl.prepend(o); }
+    } catch (e) { locGeblokkeerd = true; }
+  }, 250);
+}
+async function vindLocatie(t) {
+  // 1. plaatsnaam uit de eigen lijst, 2. straat of adres via PDOK, 3. plaatsnaam met tikfout
+  const p = vindPlaats(t); if (p !== undefined) return p;
+  const adr = await zoekAdres(t); if (adr) return adr;
+  return vindPlaats(t, true);
+}
+let routeNr = 0;
+async function berekenRoute() {
   rwis.hidden = !rvan.value && !rnaar.value;
-  const a = vindPlaats(rvan.value, true), b = vindPlaats(rnaar.value, true);
+  const nr = ++routeNr;
+  const [a, b] = await Promise.all([vindLocatie(rvan.value), vindLocatie(rnaar.value)]);
+  if (nr !== routeNr) return;
   if (a && rvan.value !== a[0]) rvan.value = a[0];
   if (b && rnaar.value !== b[0]) rnaar.value = b[0];
-  const fout = a === undefined ? "Vertrekplaats niet gevonden." : b === undefined ? "Bestemming niet gevonden." : "";
+  const niet = locGeblokkeerd ? " Straten en adressen kunnen in deze weergave niet worden opgezocht (op de website wel); probeer een plaatsnaam." : "";
+  const fout = a === undefined ? "Vertrek niet gevonden." + niet : b === undefined ? "Bestemming niet gevonden." + niet : "";
   routemsg.textContent = fout; routemsg.hidden = !fout;
   if (fout || !a || !b) return;
   if (route && route.van === a[0] && route.naar === b[0]) return;
@@ -1328,7 +1444,12 @@ function wisRoute(velden = true, herteken = true) {
 }
 [rvan, rnaar].forEach(el => {
   el.addEventListener("change", berekenRoute);
-  el.addEventListener("input", () => { rwis.hidden = !rvan.value && !rnaar.value; if (vindPlaats(rvan.value) && vindPlaats(rnaar.value) && PL.some(p => p[0] === el.value)) berekenRoute(); });
+  el.addEventListener("input", () => {
+    rwis.hidden = !rvan.value && !rnaar.value;
+    suggereer(el);
+    const gekozen = PL.some(p => p[0] === el.value) || [...document.querySelectorAll("#plaatsen option[data-s]")].some(o => o.value === el.value);
+    if (gekozen && rvan.value.trim() && rnaar.value.trim()) berekenRoute();
+  });
   el.addEventListener("keydown", e => { if (e.key === "Enter") berekenRoute(); if (e.key === "Escape") wisRoute(); });
 });
 rwis.addEventListener("click", () => { wisRoute(); rvan.focus(); });
@@ -1388,7 +1509,7 @@ zetPeildatum(T0);
   document.querySelectorAll('input[name="thema"]').forEach(r => r.addEventListener("change", () => zetThema(r.value)));
   // Mode: (snel)wegen of bruggen
   const zetModus = k => {
-    if (k !== modus) selected = -1;
+    if (k !== modus) { selected = -1; selEx = -1; }
     modus = k;
     document.getElementById("app").dataset.modus = k;
     document.getElementById("modus-" + k).checked = true;
@@ -1428,7 +1549,7 @@ zetPeildatum(T0);
     app.classList.toggle("zonder-paneel", !open);
     pk.textContent = open ? "Paneel inklappen ›" : "‹ Paneel tonen";
     pk.setAttribute("aria-expanded", open);
-    pop.hidden = open || selected < 0;
+    pop.hidden = open || (selected < 0 && selEx < 0);
     try { localStorage.setItem("wegdekwijzer-paneel", open ? "open" : "dicht"); } catch (e) {}
   };
   const zetTijd = open => {
@@ -1439,7 +1560,7 @@ zetPeildatum(T0);
   };
   pk.addEventListener("click", () => zetPaneel(app.classList.contains("zonder-paneel")));
   tk.addEventListener("click", () => zetTijd(app.classList.contains("tijd-dicht")));
-  document.getElementById("popupsluit").addEventListener("click", () => { pop.hidden = true; selected = -1; leegDetail(); draw(); });
+  document.getElementById("popupsluit").addEventListener("click", () => { pop.hidden = true; selected = -1; selEx = -1; leegDetail(); draw(); });
   let bp = null, bt = null; try { bp = localStorage.getItem("wegdekwijzer-paneel"); bt = localStorage.getItem("wegdekwijzer-tijdbalk"); } catch (e) {}
   zetPaneel(bp !== "dicht"); zetTijd(bt !== "dicht");
 }

@@ -20,7 +20,7 @@ Interactieve kaart van de rijkswegen (A-wegen en aansluitende N-wegen) met per h
 - `plaatsen.json` – woonplaatsen met coördinaten (PDOK Locatieserver)
 - `bruggen.json` – bruggen en viaducten van Rijkswaterstaat met bouwjaar, type en verkeer (`scripts/build_bruggen.py`)
 - `water.json` – meren, rivieren en kanalen uit TOP250NL (`scripts/build_water.py`)
-- `wegen_extra.json` – overige rijks- en provinciale wegen uit het NWB, grijs getekend want zonder gegevens (`scripts/build_wegen_extra.py`)
+- `wegen_extra.json` – overige rijks- en provinciale wegen uit het NWB, grijs getekend want zonder gegevens (`scripts/build_wegen_extra.py`, daarna `scripts/vul_gaten.py` om N-wegen door dorpen en steden door te laten lopen)
 - `scripts/` – scripts om de data opnieuw op te bouwen uit de ruwe RWS-bestanden
 
 ## Lokaal bekijken

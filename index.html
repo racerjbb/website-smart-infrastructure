@@ -655,7 +655,10 @@ function render() {
     ctx.fillStyle = "#1b3346"; ctx.beginPath();
     for (const w of waterVl) { if (!inBeeld(w.bb)) continue; for (const ring of w.r) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); } }
     ctx.fill("evenodd");
-    tekenTegels("luchtfoto", W, Hh, 1);
+    // Luchtfoto 25 cm (dekt ook IJsselmeer, Markermeer en andere grote wateren);
+    // pas heel ver ingezoomd komt de scherpere 8 cm-foto erover (die stopt bij open water)
+    tekenTegels("luchtfoto25", W, Hh, 1);
+    if (tegelZoom() >= 17.5) tekenTegels("luchtfoto", W, Hh, 1);
   } else {
     ctx.fillStyle = css("--land"); ctx.strokeStyle = css("--landline"); ctx.lineWidth = 1; ctx.lineJoin = "round";
     for (const poly of land) {
@@ -775,6 +778,7 @@ function tekenBruggen(X, Y, x0, x1, y0, y1, cols) {
 const TEGELS = {
   brt: { url: (z, x, y) => `https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/${z}/${x}/${y}.png`, max: 19 },
   brtdonker: { url: (z, x, y) => `https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/${z}/${x}/${y}.png`, max: 19, verwerk: "donker" },
+  luchtfoto25: { url: (z, x, y) => `https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_ortho25/EPSG:3857/${z}/${x}/${y}.jpeg`, max: 19, verwerk: "wit" },
   luchtfoto: { url: (z, x, y) => `https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/${z}/${x}/${y}.jpeg`, max: 19, verwerk: "wit" }
 };
 const tegelCache = new Map(); let tegelsGelukt = 0, tegelsMislukt = 0;

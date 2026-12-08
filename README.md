@@ -3,21 +3,27 @@
 Interactieve kaart van de rijkswegen (A-wegen en aansluitende N-wegen) met per hectovak (100 m) een prognose van de resterende levensduur van de deklaag. Gemaakt voor de TU/e Innovation Challenge.
 
 ## Functies
-- Kaart met kleur per hectovak: meer dan 3 jaar, 1–3 jaar, minder dan 1 jaar, in onderhoud
-- Tijdslider en datumvelden om vooruit te kijken
+- Kaart met kleur per hectovak: meer dan 3 jaar, 1–3 jaar, minder dan 1 jaar, in onderhoud, grijs = geen informatie
+- Mode (instellingen): (snel)wegen of bruggen en viaducten, met dezelfde formules
+- Kaartweergave (instellingen): eigen wegenkaart (ingezoomd met straten en huizen, BRT-Achtergrondkaart) of satelliet (PDOK Luchtfoto)
+- Meren, rivieren en kanalen (TOP250NL)
+- Inklapbaar paneel en tijdbalk; met ingeklapt paneel verschijnt de info in een vakje op de kaart
+- Tijdslider en datumvelden om tot 25 jaar vooruit te kijken
 - Zoeken op weg met filter op rijrichting, district en kilometers
 - Routewijzer: onderhoud op je dagelijkse route
-- Instellingen (tandwiel): donker, licht of zoals het apparaat
+- Instellingen (tandwiel): Mode, Kaartweergave en Weergave (donker, licht of zoals het apparaat)
 
 ## Bestanden
 - `index.html` – de website (alles in één bestand)
 - `hectovakken.json` – hectovakken met deklaag, aanlegjaar, verkeer en onderhoudsgegevens
 - `nl.json` – provinciegrenzen (CBS/PDOK 2025, landgebied) en Marker Wadden (BRT TOP10NL)
 - `plaatsen.json` – woonplaatsen met coördinaten (PDOK Locatieserver)
+- `bruggen.json` – bruggen en viaducten van Rijkswaterstaat met bouwjaar, type en verkeer (`scripts/build_bruggen.py`)
+- `water.json` – meren, rivieren en kanalen uit TOP250NL (`scripts/build_water.py`)
 - `scripts/` – scripts om de data opnieuw op te bouwen uit de ruwe RWS-bestanden
 
 ## Lokaal bekijken
 Open de map in een terminal en start `python3 -m http.server 8000`, ga dan naar http://localhost:8000.
 
 ## Bronnen
-Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025, Staat van de Infrastructuur 2026. De prognose is indicatief en geen planning van Rijkswaterstaat.
+Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025, Staat van de Infrastructuur 2026, Kerngis droog kunstwerken. Kadaster/PDOK (CC BY 4.0): TOP250NL, BRT-Achtergrondkaart; Beeldmateriaal Nederland: Luchtfoto. De prognose is indicatief en geen planning van Rijkswaterstaat.

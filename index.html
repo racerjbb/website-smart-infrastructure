@@ -1,5 +1,7 @@
 <meta charset="utf-8">
 <title>Smart Infra Wegdekwijzer</title>
+<meta name="claude:search" content="Interactieve kaart van de Nederlandse rijkswegen en hun bruggen en viaducten, gekleurd naar de verwachte tijd tot onderhoud of renovatie. Je schuift door de tijd tot 25 jaar vooruit, zoekt een weg of plant een route, en wisselt tussen een eigen kaart en een luchtfoto. Een onderhoudsprognose in de stijl van een beheerkaart.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&display=swap">
@@ -159,7 +161,25 @@ table.kv small { color: var(--muted); }
 .tb-fields input[aria-invalid="true"] { border-color: var(--bad); }
 .tb-fields .reset { padding: 7px 12px; }
 .tb-msg { font-size: 13px; color: var(--bad); align-self: center; }
+/* Inklapbaar paneel en tijdbalk */
+.app.zonder-paneel { grid-template-columns: minmax(0, 1fr) 0; }
+.app.zonder-paneel aside { display: none; }
+.app.tijd-dicht .tb-slider, .app.tijd-dicht .tb-fields { display: none; }
+.app.tijd-dicht .timebar { padding-block: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+.klap { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 4px 10px; min-height: 32px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.klap:hover { background: var(--soft); }
+.paneelknop { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 132px; }
+.popup { position: absolute; left: 12px; top: 12px; width: min(340px, calc(100% - 72px)); max-height: calc(100% - 80px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .3); padding: 10px 14px 14px; z-index: 5; }
+.popup[hidden], .kaartmelding[hidden], .m-wegen[hidden] { display: none; }
+.popup h2 { margin-right: 36px; }
+.popup .sluit { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border: 0; background: transparent; color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.popup .sluit:hover { background: var(--soft); }
+.app[data-modus="wegen"] .m-bruggen, .app[data-modus="bruggen"] .m-wegen { display: none !important; }
+.attrib { position: absolute; right: 0; bottom: 0; font-size: 11px; line-height: 1.3; color: var(--muted); background: var(--panel); opacity: .85; padding: 1px 6px; max-width: 60%; text-align: right; }
+.kaartmelding { position: absolute; left: 12px; bottom: 76px; max-width: min(360px, calc(100% - 24px)); font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 6px 10px; }
+.mapwrap.sat { background: #0a1a2c; }
 @media (max-width: 820px) {
+  .app.zonder-paneel { grid-template-columns: minmax(0, 1fr); }
   .timebar { grid-row: 3; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
   .tb-sum { margin-left: 0; }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 62vh auto auto; height: auto; }
@@ -168,20 +188,36 @@ table.kv small { color: var(--muted); }
 }
 </style>
 
-<div class="app">
+<div class="app" id="app" data-modus="wegen">
   <header>
     <div class="banner">
       <h1>Smart Infra</h1>
-      <div class="sub"><b>Wegdekwijzer</b>Prognose resterende levensduur van de deklaag, rijkswegen, per hectovak (100 m)</div>
+      <div class="sub"><b>Wegdekwijzer</b><span class="m-wegen">Prognose resterende levensduur van de deklaag, rijkswegen, per hectovak (100 m)</span><span class="m-bruggen">Prognose groot onderhoud en renovatie van bruggen en viaducten van Rijkswaterstaat</span></div>
       <button type="button" class="gear" id="gear" aria-label="Instellingen" aria-expanded="false" aria-controls="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
       <div class="settings" id="settings" role="dialog" aria-label="Instellingen" hidden>
         <h2>Instellingen</h2>
         <details class="set-groep">
-          <summary>Mode <span class="set-waarde" id="thema-waarde"></span></summary>
+          <summary>Mode <span class="set-waarde" id="modus-waarde"></span></summary>
           <fieldset>
             <legend class="sr">Mode</legend>
+            <label><input type="radio" name="modus" value="wegen" id="modus-wegen"> (Snel)wegen</label>
+            <label><input type="radio" name="modus" value="bruggen" id="modus-bruggen"> Bruggen</label>
+          </fieldset>
+        </details>
+        <details class="set-groep" style="border-top:0">
+          <summary>Kaartweergave <span class="set-waarde" id="kaart-waarde"></span></summary>
+          <fieldset>
+            <legend class="sr">Kaartweergave</legend>
+            <label><input type="radio" name="kaart" value="wegen" id="kaart-wegen"> Wegen</label>
+            <label><input type="radio" name="kaart" value="satelliet" id="kaart-satelliet"> Satelliet</label>
+          </fieldset>
+        </details>
+        <details class="set-groep" style="border-top:0">
+          <summary>Weergave <span class="set-waarde" id="thema-waarde"></span></summary>
+          <fieldset>
+            <legend class="sr">Weergave</legend>
             <label><input type="radio" name="thema" value="dark" id="thema-dark"> Donker</label>
             <label><input type="radio" name="thema" value="light" id="thema-light"> Licht</label>
             <label><input type="radio" name="thema" value="system" id="thema-system"> Zoals het apparaat</label>
@@ -207,7 +243,7 @@ table.kv small { color: var(--muted); }
       <span><i style="background:var(--warn)"></i>1 tot 3 jaar <b id="n-warn">–</b></span>
       <span><i style="background:var(--bad)"></i>Minder dan 1 jaar <b id="n-bad">–</b></span>
       <span><i style="background:var(--maint)"></i>In onderhoud <b id="n-maint">–</b></span>
-      <span id="leg-unknown" hidden><i style="background:var(--unknown)"></i>Leeftijd onbekend <b id="n-unk">–</b></span>
+      <span id="leg-unknown" hidden><i style="background:var(--unknown)"></i>Geen informatie <b id="n-unk">–</b></span>
     </div>
     <div class="filterbar" id="filterbar" hidden>
       <span class="fsum" id="fsum"></span>
@@ -224,12 +260,21 @@ table.kv small { color: var(--muted); }
     <div class="zoom"><button id="zin" aria-label="Inzoomen">+</button><button id="zout" aria-label="Uitzoomen">−</button><button id="zhome" aria-label="Heel Nederland">NL</button></div>
     <div class="scale" id="scale" aria-hidden="true"><span class="bar" id="scalebar"></span><span class="lbl" id="scalelbl"></span></div>
     <div class="status" id="status">Gegevens laden…</div>
+    <button type="button" class="klap paneelknop" id="paneelknop" aria-controls="paneel" aria-expanded="true">Paneel inklappen ›</button>
+    <div class="popup" id="popup" role="dialog" aria-label="Details" hidden>
+      <button type="button" class="sluit" id="popupsluit" aria-label="Sluiten">×</button>
+      <h2 class="m-wegen">Geselecteerd hectovak</h2><h2 class="m-bruggen">Geselecteerde brug</h2>
+      <div id="popupbody"></div>
+    </div>
+    <div class="kaartmelding" id="kaartmelding" hidden></div>
+    <div class="attrib" id="attrib"></div>
   </div>
 
   <div class="timebar" role="group" aria-label="Peildatum">
     <div class="tb-head">
       <span class="tb-lab">Peildatum</span><span class="tb-date" id="tdate">–</span>
       <span class="tb-sum" id="tsum"></span>
+      <button type="button" class="klap" id="tijdknop" aria-expanded="true">Inklappen ▾</button>
     </div>
     <div class="tb-slider">
       <input type="range" id="tslider" step="any" aria-label="Peildatum in jaren">
@@ -244,26 +289,34 @@ table.kv small { color: var(--muted); }
     </div>
   </div>
 
-  <aside>
+  <aside id="paneel">
     <section id="routesec" hidden>
       <h2>Onderhoud op je route</h2>
       <div id="routeinfo"></div>
     </section>
 
     <section>
-      <h2>Geselecteerd hectovak</h2>
-      <div id="detail"><p class="empty">Selecteer een wegvak op de kaart voor de prognose en de onderbouwing.</p></div>
+      <h2 class="m-wegen">Geselecteerd hectovak</h2><h2 class="m-bruggen">Geselecteerde brug</h2>
+      <div id="detail"></div>
     </section>
 
     <section>
       <h2>Rekenmodel</h2>
-      <div class="formula">levensduur = basis(deklaagtype)
+      <div class="formula m-wegen">levensduur = basis(deklaagtype)
           × verkeersfactor
           × vrachtfactor
 restduur  = levensduur − leeftijd
 start     = vandaag + restduur
 gereed    = start + duur onderhoudswerk</div>
-      <p class="note">Vakken die nu al over hun levensduur zijn, worden ingepland binnen de inhaalperiode, de oudste eerst. Vakken met door Rijkswaterstaat gepland onderhoud starten in 2027. Aaneengesloten vakken worden samen als één werk uitgevoerd. Na onderhoud begint een nieuwe deklaag met dezelfde levensduur.</p>
+      <div class="formula m-bruggen">levensduur = basis(brugtype)
+          × verkeersfactor
+          × vrachtfactor
+restduur  = levensduur − leeftijd
+leeftijd  = vandaag − bouwjaar
+start     = vandaag + restduur
+gereed    = start + duur renovatie</div>
+      <p class="note m-wegen">Vakken die nu al over hun levensduur zijn, worden ingepland binnen de inhaalperiode, de oudste eerst. Vakken met door Rijkswaterstaat gepland onderhoud starten in 2027. Aaneengesloten vakken worden samen als één werk uitgevoerd. Na onderhoud begint een nieuwe deklaag met dezelfde levensduur.</p>
+      <p class="note m-bruggen">Dezelfde formules als bij de wegen, met de gegevens van de brug: het bouwjaar uit het kunstwerkenbestand van Rijkswaterstaat en het verkeer van de rijksweg bij de brug. De levensduur is hier de tijd tot groot onderhoud of renovatie. Bruggen die nu al over hun levensduur zijn, worden ingepland binnen de inhaalperiode, de oudste eerst. Bruggen zonder bouwjaar zijn grijs: daarover is (nog) geen informatie.</p>
       <p class="note">Wijzigingen in de parameters en de peildatum worden direct op de kaart doorgerekend.</p>
     </section>
 
@@ -274,8 +327,9 @@ gereed    = start + duur onderhoudswerk</div>
 
     <section>
       <h2>Bronnen en beperkingen</h2>
-      <p class="note">Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025 werkdagintensiteiten en Staat van de Infrastructuur 2026. Ondergrond: CBS/PDOK provinciegrenzen 2025 (landgebied) en BRT TOP10NL voor de Marker Wadden.</p>
-      <p class="note">Het aanlegjaar is niet openbaar. Het wordt afgeleid uit wijzigingen van het deklaagtype en uit gemelde afgeronde werkzaamheden. De prognose is indicatief en geen planning van Rijkswaterstaat.</p>
+      <p class="note">Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025 werkdagintensiteiten, Staat van de Infrastructuur 2026 en Kerngis droog kunstwerken (bruggen en viaducten, met bouwjaar). Ondergrond: CBS/PDOK provinciegrenzen 2025 (landgebied), BRT TOP10NL voor de Marker Wadden, TOP250NL voor meren, rivieren en kanalen. Ingezoomd: BRT-Achtergrondkaart (Kadaster) en PDOK Luchtfoto (Beeldmateriaal Nederland), CC BY 4.0.</p>
+      <p class="note m-wegen">Het aanlegjaar is niet openbaar. Het wordt afgeleid uit wijzigingen van het deklaagtype en uit gemelde afgeronde werkzaamheden. Vakken zonder afleidbaar aanlegjaar zijn grijs (geen informatie). De prognose is indicatief en geen planning van Rijkswaterstaat.</p>
+      <p class="note m-bruggen">Het materiaal van de meeste bruggen staat niet in de open data; de levensduur hangt daarom af van het brugtype. Het verkeer komt van het dichtstbijzijnde hectovak (binnen 60 m); bij een viaduct óver de snelweg is dat het verkeer eronder, wat de prognose minder zeker maakt. De prognose is indicatief en geen planning van Rijkswaterstaat.</p>
     </section>
   </aside>
 </div>
@@ -300,7 +354,7 @@ const PARAMS_STANDAARD = {
   // waarschijnlijk ongezien vervangen door hetzelfde materiaal: leeftijd onbekend.
   ongezienVervangenNa: 1.5,     // keer de levensduur
   gebruikEersteRegistratie: true, // nieuwe weg in de data = aanlegjaar
-  onbekendGrijs: false,         // stukken zonder bekende leeftijd grijs tonen
+  onbekendGrijs: true,          // stukken zonder informatie over de leeftijd grijs tonen (geen voorspelling)
   alleenPlanning2027: false,    // alleen stukken tonen waar RWS onderhoud plant
   onderhoudWeken: 8,            // duur van het onderhoudswerk per vak, in weken
   inhaalJaren: 3,
@@ -309,15 +363,49 @@ const PARAMS_STANDAARD = {
   grensGeel: 1                  // 1 tot 3 jaar = geel, minder dan 1 = rood
 };
 
-/* De voorspelling voor één hectovak. Pas dit aan om het model te veranderen. */
-function voorspel(h, P) {
-  const basis = P.levensduur[h.type] ?? P.levensduur.onbekend;
+/* Bruggen: dezelfde formules, andere basislevensduur (jaren tot groot onderhoud of renovatie) */
+const PB_STANDAARD = {
+  huidigJaar: 2026,
+  levensduur: { "Viaduct": 70, "Vaste brug": 70, "Beweegbare brug": 50, "Ecoduct": 70, "Fiets- of voetbrug": 50, onbekend: 70 },
+  intensiteitReferentie: 30700,
+  intensiteitGewicht: 0.15,
+  vrachtReferentie: 16.6,
+  vrachtGewicht: 0.25,
+  onbekendeLeeftijd: 0.5,       // alleen gebruikt als bruggen zonder bouwjaar niet grijs zijn
+  ongezienVervangenNa: 99,      // bruggen worden niet ongezien vervangen
+  onbekendGrijs: true,          // bruggen zonder bouwjaar grijs: geen informatie
+  alleenPlanning2027: false,
+  onderhoudWeken: 52,           // duur van een renovatie
+  inhaalJaren: 10,              // achterstallige bruggen worden binnen zoveel jaar aangepakt
+  grensGroen: 3,
+  grensGeel: 1
+};
+
+/* Verkeers- en vrachtfactor: voor wegen en bruggen gelijk */
+function factoren(h, P) {
   let verkeersfactor = 1, vrachtfactor = 1, vrachtPct = null;
   if (h.intensiteit) {
     verkeersfactor = clamp(1 - P.intensiteitGewicht * (h.intensiteit / P.intensiteitReferentie - 1), 0.5, 1.3);
-    vrachtPct = (h.middelzwaar + h.zwaar) / h.intensiteit * 100;
+    vrachtPct = ((h.middelzwaar || 0) + (h.zwaar || 0)) / h.intensiteit * 100;
     vrachtfactor = clamp(1 - P.vrachtGewicht * (vrachtPct - P.vrachtReferentie) / P.vrachtReferentie, 0.5, 1.3);
   }
+  return { verkeersfactor, vrachtfactor, vrachtPct };
+}
+
+/* De voorspelling voor één brug: levensduur × factoren − (vandaag − bouwjaar) */
+function voorspelBrug(b, P) {
+  const basis = P.levensduur[b.type] ?? P.levensduur.onbekend;
+  const { verkeersfactor, vrachtfactor, vrachtPct } = factoren(b, P);
+  const levensduur = basis * verkeersfactor * vrachtfactor;
+  const bekend = b.bouwjaar != null;
+  const leeftijd = bekend ? Math.max(0, P.huidigJaar - b.bouwjaar) : levensduur * P.onbekendeLeeftijd;
+  return { rest: levensduur - leeftijd, basis, levensduur, leeftijd, aanleg: b.bouwjaar, bekend, bron: bekend ? "bouwjaar" : "onbekend", verkeersfactor, vrachtfactor, vrachtPct };
+}
+
+/* De voorspelling voor één hectovak. Pas dit aan om het model te veranderen. */
+function voorspel(h, P) {
+  const basis = P.levensduur[h.type] ?? P.levensduur.onbekend;
+  const { verkeersfactor, vrachtfactor, vrachtPct } = factoren(h, P);
   const levensduur = basis * verkeersfactor * vrachtfactor;
 
   let aanleg = h.aanlegjaar, bron = h.bron;
@@ -343,10 +431,14 @@ function klasseRest(rest, P) {
   return "bad";
 }
 
-/* Toestand van vak i op peildatum t (decimaal jaartal). */
-function toestand(i, t) {
-  const v = pred[i], s = start[i], D = P.onderhoudWeken / 52.1775, L = v.levensduur;
-  if (t < s) return { c: P.onbekendGrijs && !v.bekend ? "unknown" : klasseRest(s - t, P), rest: s - t, ms: s, me: s + D, vorig: null };
+/* Toestand van vak i (of brug i in de bruggenmodus) op peildatum t (decimaal jaartal). */
+function toestand(i, t) { return toestandV(pred[i], start[i], t, P); }
+function toestandB(j, t) { return toestandV(predB[j], startB[j], t, PB); }
+function toestandV(v, s, t, P) {
+  const D = P.onderhoudWeken / 52.1775, L = v.levensduur;
+  // Geen informatie: grijs, geen voorspelling
+  if (P.onbekendGrijs && !v.bekend) return { c: "unknown", rest: null, ms: null, me: null, vorig: null };
+  if (t < s) return { c: klasseRest(s - t, P), rest: s - t, ms: s, me: s + D, vorig: null };
   const k = Math.floor((t - s) / (D + L)), ms = s + k * (D + L), fase = t - ms;
   if (fase < D) return { c: "maint", rest: 0, ms, me: ms + D, vorig: k ? ms - L : null };
   const rest = L - (fase - D);
@@ -356,6 +448,9 @@ function toestand(i, t) {
 
 function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 let P = structuredClone(PARAMS_STANDAARD);
+let PB = structuredClone(PB_STANDAARD);
+let modus = "wegen";      // "wegen" of "bruggen"
+let kaart = "wegen";      // kaartweergave: "wegen" of "satelliet"
 
 const nf1 = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -368,6 +463,8 @@ let pred = [];     // voorspelling per hectovak
 let cls = [];      // kleurklasse per hectovak op de peildatum
 let start = [];    // startmoment eerstvolgend onderhoud (decimaal jaar)
 let achterstallig = [];
+let B = [], predB = [], startB = [], clsB = [], achterB = [];   // bruggen
+let waterVl = [], waterLn = [];   // meren en rivieren
 
 /* ---------- Datums ---------- */
 const vandaag = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); })();
@@ -375,12 +472,15 @@ function naarJaar(d) { const y = d.getFullYear(), a = new Date(y, 0, 1), b = new
 function naarDatum(x) { const y = Math.floor(x), a = new Date(y, 0, 1), b = new Date(y + 1, 0, 1), d = new Date(a.getTime() + (x - y) * (b - a) + 432e5); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 const fmtDatum = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric" });
 const datumTxt = x => fmtDatum.format(naarDatum(x));
-const T0 = naarJaar(vandaag), TMAX = vandaag.getFullYear() + 25;
+const T0 = naarJaar(vandaag), TMAX = naarJaar(new Date(vandaag.getFullYear() + 25, vandaag.getMonth(), vandaag.getDate()));   // tot en met 25 jaar vanaf vandaag
 let T = T0;
 let selected = -1;
 
-const LAT0 = 52.2, KX = Math.cos(LAT0 * Math.PI / 180);
-const wx = lon => lon * KX, wy = lat => -lat;
+/* Kaartprojectie: Web Mercator (zoals Google Maps en de PDOK-kaarttegels), geschaald zodat
+   1 kaarteenheid rond 52,2° NB ongeveer 1 breedtegraad is. */
+const LAT0 = 52.2, KX = Math.cos(LAT0 * Math.PI / 180), RM = KX * 180 / Math.PI;
+const wx = lon => lon * KX, wy = lat => -RM * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+const latVan = y => (2 * Math.atan(Math.exp(-y / RM)) - Math.PI / 2) * 180 / Math.PI;
 
 async function load() {
   const [hv, nl, pl] = await Promise.all([fetch("hectovakken.json").then(r => r.json()), fetch("nl.json").then(r => r.json()), fetch("plaatsen.json").then(r => r.json())]);
@@ -398,6 +498,33 @@ async function load() {
   recompute();
   fitNL();
   document.getElementById("status").textContent = `${nf0.format(H.length)} hectovakken. Slepen om te verschuiven, scrollen om te zoomen.`;
+  // Bruggen en water laden na de wegen, zodat de kaart snel verschijnt
+  laadExtra();
+}
+async function laadExtra() {
+  const [bj, wj] = await Promise.all([
+    fetch("bruggen.json").then(r => r.json()).catch(() => null),
+    fetch("water.json").then(r => r.json()).catch(() => null)
+  ]);
+  if (wj) {
+    const bb = pts => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d]; };
+    waterVl = wj.vlakken.map(p => { const r = p.map(ring => ring.map(([lon, lat]) => [wx(lon), wy(lat)])); return { r, bb: bb(r[0]) }; });
+    waterLn = wj.lijnen.map(([k, pts]) => { const p = pts.map(([lon, lat]) => [wx(lon), wy(lat)]); return { k, p, bb: bb(p) }; });
+  }
+  if (bj) {
+    const f = bj.fields;
+    B = bj.rows.map(r => { const o = {}; f.forEach((k, i) => o[k] = r[i]); o.x = wx(o.c[0]); o.y = wy(o.c[1]); o.ringen = o.ringen.map(ring => ring.map(([lon, lat]) => [wx(lon), wy(lat)])); o.rad = 0; for (const ring of o.ringen) for (const [x, y] of ring) o.rad = Math.max(o.rad, Math.hypot(x - o.x, y - o.y)); return o; });
+    recomputeB();
+    if (huidigeWeg) pasFilterToe(false);
+    else if (route) { zichtB = new Uint8Array(B.length); B.forEach((b, j) => { if (b.weg != null && route.opRoute.has(b.weg + ":" + b.hm)) zichtB[j] = 1; }); herkleur(); }
+  }
+  zetStatus();
+  draw();
+}
+function zetStatus() {
+  document.getElementById("status").textContent = modus === "bruggen"
+    ? (B.length ? `${nf0.format(B.length)} bruggen en viaducten. Slepen om te verschuiven, scrollen om te zoomen.` : "Bruggen laden…")
+    : `${nf0.format(H.length)} hectovakken. Slepen om te verschuiven, scrollen om te zoomen.`;
 }
 
 /* ---------- Model draaien ---------- */
@@ -417,31 +544,47 @@ function recompute() {
     for (const idx of groepen.values()) {
       idx.sort((a, b) => H[a].hm - H[b].hm);
       let werk = [];
-      const sluit = () => { if (!werk.length) return; const st = werk.map(i => start[i]).sort((a, b) => a - b), m = st[st.length >> 1]; const laat = werk.some(i => achterstallig[i]); werk.forEach(i => { start[i] = m; achterstallig[i] = laat ? 1 : 0; }); werk = []; };
+      const sluit = () => { if (!werk.length) return; const kern = P.onbekendGrijs && werk.some(i => pred[i].bekend) ? werk.filter(i => pred[i].bekend) : werk; const st = kern.map(i => start[i]).sort((a, b) => a - b), m = st[st.length >> 1]; const laat = werk.some(i => achterstallig[i]); werk.forEach(i => { start[i] = m; achterstallig[i] = laat ? 1 : 0; }); werk = []; };
       for (const i of idx) { if (werk.length && (H[i].hm - H[werk[werk.length - 1]].hm > 2 || werk.length >= maxN)) sluit(); werk.push(i); }
       sluit();
     }
   }
   herkleur();
 }
+/* Bruggen: zelfde planning als de wegen (achterstallig binnen de inhaalperiode, gepland door RWS in 2027), zonder bundelen */
+function recomputeB() {
+  predB = B.map(b => voorspelBrug(b, PB));
+  startB = new Float64Array(B.length); achterB = new Uint8Array(B.length);
+  const laat = [];
+  predB.forEach((v, j) => { if (v.rest > 0) startB[j] = T0 + v.rest; else { laat.push(j); achterB[j] = 1; } });
+  laat.sort((a, b) => predB[a].rest - predB[b].rest);
+  laat.forEach((j, r) => startB[j] = T0 + (r + 0.5) / laat.length * PB.inhaalJaren);
+  if (T0 < 2028) B.forEach((b, j) => { if (b.gepland) { startB[j] = Math.max(T0, 2027.3); achterB[j] = 0; } });
+  herkleur();
+}
 function herkleur() {
   const n = { good: 0, warn: 0, bad: 0, unknown: 0, maint: 0 };
-  cls = H.map((h, i) => { const c = toestand(i, T).c; if (visible(i)) n[c]++; return c; });
+  cls = H.map((h, i) => { const c = toestand(i, T).c; if (modus === "wegen" && visible(i)) n[c]++; return c; });
+  clsB = B.map((b, j) => { const c = toestandB(j, T).c; if (modus === "bruggen" && visibleB(j)) n[c]++; return c; });
   document.getElementById("n-maint").textContent = nf0.format(n.maint);
-  document.getElementById("tsum").innerHTML = n.maint
+  document.getElementById("tsum").innerHTML = modus === "bruggen"
+    ? (n.maint ? `<i></i>${nf0.format(n.maint)} ${n.maint === 1 ? "brug" : "bruggen"} in onderhoud` : (zichtB ? "Geen bruggen in onderhoud op dit traject" : "Geen bruggen in onderhoud"))
+    : n.maint
     ? `<i></i>${nf0.format(n.maint)} hectovakken in onderhoud (${nf1.format(n.maint / 10)} km)`
     : (zicht ? "Geen vakken in onderhoud: geselecteerd traject volledig operationeel" : "Geen vakken in onderhoud: alle wegen operationeel");
   document.getElementById("n-good").textContent = nf0.format(n.good);
   document.getElementById("n-warn").textContent = nf0.format(n.warn);
   document.getElementById("n-bad").textContent = nf0.format(n.bad);
   document.getElementById("n-unk").textContent = nf0.format(n.unknown);
-  document.getElementById("leg-unknown").hidden = !P.onbekendGrijs;
+  document.getElementById("leg-unknown").hidden = !(modus === "bruggen" ? PB : P).onbekendGrijs;
   if (route) toonRoute();
   draw();
-  if (selected >= 0) showDetail(selected);
+  if (selected >= 0) showDetail(selected); else leegDetail();
 }
 let zicht = null;   // filter van de zoekopdracht (null = geen zoekopdracht)
+let zichtB = null;  // zelfde filter voor de bruggen
 function visible(i) { return (!P.alleenPlanning2027 || H[i].gepland2027) && (!zicht || zicht[i]); }
+function visibleB(j) { return !zichtB || zichtB[j]; }
 
 /* ---------- Kaart tekenen ---------- */
 const cv = document.getElementById("map"), ctx = cv.getContext("2d");
@@ -465,8 +608,9 @@ function fitNL() {
 let pending = false;
 function draw() { if (!pending) { pending = true; requestAnimationFrame(render); } }
 function schaal() {
-  // 1 kaarteenheid = 1 breedtegraad = 111,32 km; kies een rond getal van hooguit 100 px
-  const mpp = 111320 / view.s, max = mpp * 100, e = 10 ** Math.floor(Math.log10(max));
+  // Meters per pixel in het midden van de kaart (Mercator); kies een rond getal van hooguit 100 px
+  const r = cv.getBoundingClientRect(), lat = latVan((r.height / 2 - view.ty) / view.s);
+  const mpp = 111320 * Math.cos(lat * Math.PI / 180) / KX / view.s, max = mpp * 100, e = 10 ** Math.floor(Math.log10(max));
   const m = [5, 2, 1].map(f => f * e).find(x => x <= max) || e;
   document.getElementById("scalebar").style.width = (m / mpp).toFixed(1) + "px";
   document.getElementById("scalelbl").textContent = m >= 1000 ? nf0.format(m / 1000) + " km" : nf0.format(m) + " m";
@@ -479,16 +623,60 @@ function render() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = css("--water"); ctx.fillRect(0, 0, W, Hh);
   const X = x => x * view.s + view.tx, Y = y => y * view.s + view.ty;
-  ctx.fillStyle = css("--land"); ctx.strokeStyle = css("--landline"); ctx.lineWidth = 1; ctx.lineJoin = "round";
-  for (const poly of land) {
+  const x0 = -view.tx / view.s, x1 = (W - view.tx) / view.s, y0 = -view.ty / view.s, y1 = (Hh - view.ty) / view.s;
+  const inBeeld = bb => !(bb[1] < x0 || bb[0] > x1 || bb[3] < y0 || bb[2] > y1);
+  const licht = css("color-scheme") === "light";
+  let detail = 0;   // 0..1: hoeveel van de gedetailleerde BRT-kaart over de eigen ondergrond ligt
+  if (kaart === "satelliet") {
+    // Luchtfoto alleen boven Nederland (daarbuiten levert PDOK witte tegels)
+    ctx.save(); ctx.beginPath();
+    for (const poly of land) for (const ring of poly) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
+    for (const w of waterVl) { if (!inBeeld(w.bb)) continue; const ring = w.r[0]; ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
+    ctx.clip("nonzero");
+    ctx.fillStyle = css("--land"); ctx.fillRect(0, 0, W, Hh);   // reserve als de luchtfoto (nog) niet laadt
+    tekenTegels("luchtfoto", W, Hh, 1, null);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = css("--land"); ctx.strokeStyle = css("--landline"); ctx.lineWidth = 1; ctx.lineJoin = "round";
+    for (const poly of land) {
+      ctx.beginPath();
+      for (const ring of poly) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
+      ctx.fill("evenodd"); ctx.stroke();
+    }
+    // Meren, plassen, rivieren en kanalen
+    ctx.fillStyle = css("--water"); ctx.strokeStyle = css("--water");
     ctx.beginPath();
-    for (const ring of poly) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
-    ctx.fill("evenodd"); ctx.stroke();
+    for (const w of waterVl) { if (!inBeeld(w.bb)) continue; for (const ring of w.r) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); } }
+    ctx.fill("evenodd");
+    const mpe = 111320 / view.s;   // meter per pixel (ongeveer)
+    for (const k of [2, 1]) {
+      const bw = (k === 2 ? 80 : 25) / mpe;
+      if (k === 1 && bw < 0.35) continue;
+      ctx.lineWidth = Math.max(k === 2 ? 1.1 : 0.6, bw); ctx.lineCap = "round"; ctx.beginPath();
+      for (const l of waterLn) { if (l.k !== k || !inBeeld(l.bb)) continue; l.p.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); }
+      ctx.stroke();
+    }
+    // Ingezoomd: gedetailleerde kaart met straten en huizen (BRT-Achtergrondkaart) laten invloeien
+    const z = tegelZoom();
+    detail = clamp((z - 12) / 1.5, 0, 1);
+    if (detail > 0) tekenTegels(licht ? "brt" : "brtgrijs", W, Hh, detail, licht ? null : "invert(1) hue-rotate(180deg) brightness(1.05) contrast(.85) saturate(.6)");
   }
+  toonKaartmelding(detail);
   const lw = clamp(view.s / 120, 1.4, 6);
   const cols = { good: css("--good"), warn: css("--warn"), bad: css("--bad"), unknown: css("--unknown"), maint: css("--maint") };
   ctx.lineCap = "round"; ctx.lineWidth = lw;
-  const x0 = -view.tx / view.s, x1 = (W - view.tx) / view.s, y0 = -view.ty / view.s, y1 = (Hh - view.ty) / view.s;
+  if (modus === "bruggen") { tekenBruggen(X, Y, x0, x1, y0, y1, cols); tekenRouteEnSelectie(X, Y, lw); return; }
+  // Op een luchtfoto of detailkaart krijgen de wegen een donkere rand voor contrast
+  if (kaart === "satelliet" || detail > 0.3) {
+    ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = lw + 2.5; ctx.beginPath();
+    for (let i = 0; i < H.length; i++) {
+      if (!visible(i)) continue;
+      const h = H[i];
+      if (Math.max(h.x1, h.x2) < x0 || Math.min(h.x1, h.x2) > x1 || Math.max(h.y1, h.y2) < y0 || Math.min(h.y1, h.y2) > y1) continue;
+      ctx.moveTo(X(h.x1), Y(h.y1)); ctx.lineTo(X(h.x2), Y(h.y2));
+    }
+    ctx.stroke(); ctx.lineWidth = lw;
+  }
   for (const k of ["unknown", "good", "warn", "bad", "maint"]) {
     ctx.strokeStyle = cols[k]; ctx.beginPath();
     for (let i = 0; i < H.length; i++) {
@@ -499,6 +687,9 @@ function render() {
     }
     ctx.stroke();
   }
+  tekenRouteEnSelectie(X, Y, lw);
+}
+function tekenRouteEnSelectie(X, Y, lw) {
   if (route) {
     ctx.strokeStyle = css("--ink"); ctx.fillStyle = css("--panel"); ctx.lineWidth = 2;
     for (const [px, py, nx, ny] of route.punten) {
@@ -506,13 +697,94 @@ function render() {
       ctx.beginPath(); ctx.arc(X(px), Y(py), 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     }
   }
-  if (selected >= 0) {
+  if (selected >= 0 && modus === "wegen") {
     const h = H[selected];
     ctx.strokeStyle = css("--sel"); ctx.lineWidth = lw + 6; ctx.globalAlpha = .35;
     ctx.beginPath(); ctx.moveTo(X(h.x1), Y(h.y1)); ctx.lineTo(X(h.x2), Y(h.y2)); ctx.stroke();
     ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc((X(h.x1) + X(h.x2)) / 2, (Y(h.y1) + Y(h.y2)) / 2, lw + 5, 0, 2 * Math.PI);
     ctx.lineWidth = 2; ctx.stroke();
   }
+  if (selected >= 0 && modus === "bruggen" && B[selected]) {
+    const b = B[selected];
+    ctx.strokeStyle = css("--sel"); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), Math.max(10, b.rad * view.s + 6), 0, 2 * Math.PI); ctx.stroke();
+  }
+}
+/* Bruggen: als stip, of ingezoomd als de vorm van de brug */
+function tekenBruggen(X, Y, x0, x1, y0, y1, cols) {
+  const r = clamp(view.s / 400, 3, 6);
+  ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(0,0,0,.6)";
+  for (const k of ["unknown", "good", "warn", "bad", "maint"]) {
+    ctx.fillStyle = cols[k];
+    for (let j = 0; j < B.length; j++) {
+      if (clsB[j] !== k || !visibleB(j)) continue;
+      const b = B[j];
+      if (b.x + b.rad < x0 || b.x - b.rad > x1 || b.y + b.rad < y0 || b.y - b.rad > y1) continue;
+      ctx.beginPath();
+      if (b.rad * view.s > 7) {
+        for (const ring of b.ringen) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
+      } else ctx.arc(X(b.x), Y(b.y), r, 0, 2 * Math.PI);
+      ctx.fill(); ctx.stroke();
+    }
+  }
+}
+
+/* ---------- Kaarttegels (PDOK, Web Mercator) ---------- */
+const TEGELS = {
+  brt: { url: (z, x, y) => `https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/${z}/${x}/${y}.png`, max: 19 },
+  brtgrijs: { url: (z, x, y) => `https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/${z}/${x}/${y}.png`, max: 19 },
+  luchtfoto: { url: (z, x, y) => `https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/${z}/${x}/${y}.jpeg`, max: 19 }
+};
+const tegelCache = new Map(); let tegelsGelukt = 0, tegelsMislukt = 0;
+const TEGEL = 360 * KX;   // breedte van de wereld in kaarteenheden
+function tegelZoom() { return Math.log2(view.s * TEGEL * (window.devicePixelRatio || 1) / 256); }
+function tegel(laag, z, x, y) {
+  const k = laag + "/" + z + "/" + x + "/" + y;
+  let t = tegelCache.get(k);
+  if (!t) {
+    t = { img: new Image(), ok: false, fout: false, gebruikt: 0 };
+    t.img.onload = () => { t.ok = true; tegelsGelukt++; draw(); };
+    t.img.onerror = () => { t.fout = true; tegelsMislukt++; draw(); };
+    t.img.src = TEGELS[laag].url(z, x, y);
+    tegelCache.set(k, t);
+    if (tegelCache.size > 600) { // oudste ongebruikte tegels opruimen
+      const oud = [...tegelCache.entries()].sort((a, b) => a[1].gebruikt - b[1].gebruikt).slice(0, 200);
+      for (const [kk, tt] of oud) { tt.img.src = ""; tegelCache.delete(kk); }
+    }
+  }
+  t.gebruikt = performance.now();
+  return t;
+}
+function tekenTegels(laag, W, Hh, alpha, filter) {
+  const z = clamp(Math.round(tegelZoom()), 6, TEGELS[laag].max), n = 2 ** z, size = TEGEL / n;
+  const tx0 = Math.floor((-view.tx / view.s + TEGEL / 2) / size), tx1 = Math.floor(((W - view.tx) / view.s + TEGEL / 2) / size);
+  const ty0 = Math.floor((-view.ty / view.s + TEGEL / 2) / size), ty1 = Math.floor(((Hh - view.ty) / view.s + TEGEL / 2) / size);
+  if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 200) return;
+  ctx.save(); ctx.globalAlpha = alpha; if (filter) ctx.filter = filter;
+  ctx.imageSmoothingEnabled = true;
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    if (ty < 0 || ty >= n) continue;
+    const sx = Math.floor((tx * size - TEGEL / 2) * view.s + view.tx), sy = Math.floor((ty * size - TEGEL / 2) * view.s + view.ty);
+    const ex = Math.ceil(((tx + 1) * size - TEGEL / 2) * view.s + view.tx), ey = Math.ceil(((ty + 1) * size - TEGEL / 2) * view.s + view.ty);
+    const t = tegel(laag, z, tx, ty);
+    if (t.ok) { ctx.drawImage(t.img, sx, sy, ex - sx, ey - sy); continue; }
+    // Nog niet geladen: een grovere tegel uit de cache vergroot tonen
+    for (let d = 1; d <= 5; d++) {
+      const p = tegelCache.get(laag + "/" + (z - d) + "/" + (tx >> d) + "/" + (ty >> d));
+      if (p && p.ok) { const f = 256 / 2 ** d; ctx.drawImage(p.img, (tx % 2 ** d) * f, (ty % 2 ** d) * f, f, f, sx, sy, ex - sx, ey - sy); break; }
+    }
+  }
+  ctx.restore();
+}
+function toonKaartmelding(detail) {
+  const el = document.getElementById("kaartmelding");
+  const geblokkeerd = tegelsMislukt > 8 && tegelsGelukt === 0;
+  const nodig = kaart === "satelliet" || detail > 0;
+  el.hidden = !(geblokkeerd && nodig);
+  if (!el.hidden) el.textContent = kaart === "satelliet"
+    ? "De luchtfoto kan in deze weergave niet worden geladen (externe kaarttegels zijn hier geblokkeerd). Op de gepubliceerde website werkt hij wel."
+    : "De gedetailleerde kaart met straten en huizen kan in deze weergave niet worden geladen. Op de gepubliceerde website werkt hij wel.";
+  document.getElementById("attrib").textContent = kaart === "satelliet" ? "Luchtfoto: Beeldmateriaal Nederland via PDOK" : detail > 0 ? "Kaart: BRT-Achtergrondkaart, Kadaster via PDOK" : "Ondergrond: CBS, Kadaster (PDOK)";
 }
 
 /* ---------- Klikken: dichtstbijzijnde stuk weg ---------- */
@@ -525,6 +797,15 @@ function buildIndex() {
 }
 function pick(px, py) {
   const x = (px - view.tx) / view.s, y = (py - view.ty) / view.s;
+  if (modus === "bruggen") {
+    let best = -1, bd = Infinity;
+    for (let j = 0; j < B.length; j++) {
+      if (!visibleB(j)) continue;
+      const b = B[j], d = Math.hypot(b.x - x, b.y - y) * view.s - b.rad * view.s;
+      if (d < 12 && d < bd) { bd = d; best = j; }
+    }
+    return best;
+  }
   const r = 12 / view.s, cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), n = Math.ceil(r / CELL) + 1;
   let best = -1, bd = r * r;
   for (let a = cx - n; a <= cx + n; a++) for (let b = cy - n; b <= cy + n; b++) {
@@ -549,12 +830,42 @@ const BRON = {
   "te-oud": () => `onbekend <small>(registratie ouder dan plausibel, vermoedelijk vervangen)</small>`,
   onbekend: () => `onbekend <small>(geen wijziging in 2004–2026)</small>`
 };
-const LABEL = { good: "Meer dan 3 jaar", warn: "1 tot 3 jaar", bad: "Minder dan 1 jaar", unknown: "Leeftijd onbekend", maint: "In onderhoud" };
+const LABEL = { good: "Meer dan 3 jaar", warn: "1 tot 3 jaar", bad: "Minder dan 1 jaar", unknown: "Geen informatie", maint: "In onderhoud" };
+const LEEG = { wegen: "Selecteer een wegvak op de kaart voor de prognose en de onderbouwing.", bruggen: "Selecteer een brug of viaduct op de kaart voor de prognose en de onderbouwing." };
+function leegDetail() {
+  document.getElementById("detail").innerHTML = `<p class="empty">${LEEG[modus]}</p>`;
+  document.getElementById("popup").hidden = true;
+}
+function zetDetail(html) {
+  document.getElementById("detail").innerHTML = html;
+  const pop = document.getElementById("popup");
+  document.getElementById("popupbody").innerHTML = html;
+  pop.hidden = !document.getElementById("app").classList.contains("zonder-paneel");
+}
+function resterend(z) {
+  return `<strong>${z.rest < 1 ? (Math.round(z.rest * 12) < 1 ? "&lt; 1" : Math.round(z.rest * 12)) : nf1.format(z.rest)}</strong><span>${z.rest < 1 ? (Math.round(z.rest * 12) === 1 ? "maand" : "maanden") : "jaar"} tot onderhoud</span>`;
+}
 function showDetail(i) {
+  if (modus === "bruggen") return showDetailB(i);
   const h = H[i], v = pred[i], c = cls[i];
   const naam = wegnaam(h);
   const z = toestand(i, T), voorEerste = T < start[i];
-  document.getElementById("detail").innerHTML = `
+  if (c === "unknown") {
+    zetDetail(`
+    <div class="loc">${naam} ${{ R: "Re", L: "Li", M: "" }[h.zijde]} <span class="hm">hm ${nf1.format(h.hm / 10)}</span></div>
+    <div class="note">${h.district}${h.zijde === "M" ? ", enkelbaans (beide richtingen)" : ""}</div>
+    <div class="big"><strong>Geen informatie</strong><span class="tag"><i style="background:var(--unknown)"></i>grijs</span></div>
+    <div class="note">Voor dit vak is uit de open data geen aanlegjaar af te leiden, dus is er geen betrouwbare prognose. Zet bij Parameters “Vakken zonder informatie grijs weergeven” uit voor een schatting.</div>
+    <table class="kv">
+      <tr><th>Deklaag</th><td>${h.type ?? "onbekend"}</td></tr>
+      <tr><th>Aanlegjaar</th><td>${(BRON[v.bron] || BRON.onbekend)(v.aanleg)}</td></tr>
+      <tr><th>Intensiteit</th><td>${h.intensiteit ? nf0.format(h.intensiteit) + " mvt/werkdag" : "geen INWEVA-gegevens"}</td></tr>
+    </table>
+    ${h.gepland2027 ? `<div class="flag">Rijkswaterstaat plant hier in 2027 groot onderhoud aan de verharding.</div>` : ""}
+    ${h.uitgesteld ? `<div class="flag">Rijkswaterstaat meldt hier uitgesteld onderhoud aan de verharding.</div>` : ""}`);
+    return;
+  }
+  zetDetail(`
     <div class="loc">${naam} ${{ R: "Re", L: "Li", M: "" }[h.zijde]} <span class="hm">hm ${nf1.format(h.hm / 10)}</span></div>
     <div class="note">${h.district}${h.zijde === "M" ? ", enkelbaans (beide richtingen)" : ""}</div>
     ${c === "maint"
@@ -574,7 +885,42 @@ function showDetail(i) {
     </table>
     ${h.gepland2027 ? `<div class="flag">Rijkswaterstaat plant hier in 2027 groot onderhoud aan de verharding.</div>` : ""}
     ${h.uitgesteld ? `<div class="flag">Rijkswaterstaat meldt hier uitgesteld onderhoud aan de verharding.</div>` : ""}
-  `;
+  `);
+}
+function showDetailB(j) {
+  const b = B[j]; if (!b) return leegDetail();
+  const v = predB[j], c = clsB[j], z = toestandB(j, T);
+  const titel = esc(b.naam || b.type);
+  const plek = b.route ? `${esc(b.route)} <span class="hm">hm ${nf1.format(b.hm / 10)}</span>` : "";
+  const kop = `<div class="loc">${titel} ${plek}</div>
+    <div class="note">${esc(b.type)}${b.code ? `, kunstwerk ${esc(b.code)}` : ""}${b.district ? `, ${esc(b.district)}` : ""}${b.oppervlak ? `, ongeveer ${nf0.format(b.oppervlak)} m²` : ""}</div>`;
+  const vlaggen = `${b.gepland ? `<div class="flag">Rijkswaterstaat plant hier groot onderhoud of vernieuwing${b.svdi ? `: ${esc(b.svdi)}` : ""}.</div>` : ""}
+    ${b.uitgesteld ? `<div class="flag">Rijkswaterstaat meldt bij deze brug uitgesteld onderhoud${b.svdi ? ` (${esc(b.svdi)})` : ""}.</div>` : ""}
+    ${b.inspectie ? `<div class="flag">Rijkswaterstaat houdt hier een verhoogd inspectieregime aan.</div>` : ""}`;
+  if (c === "unknown") {
+    zetDetail(`${kop}
+      <div class="big"><strong>Geen informatie</strong><span class="tag"><i style="background:var(--unknown)"></i>grijs</span></div>
+      <div class="note">Het bouwjaar van deze brug staat (nog) niet in de open data, dus er is geen prognose.</div>
+      ${vlaggen}`);
+    return;
+  }
+  zetDetail(`${kop}
+    ${c === "maint"
+      ? `<div class="big"><strong>In onderhoud</strong><span class="tag"><i style="background:var(--maint)"></i>gereed ${datumTxt(z.me)}</span></div>`
+      : `<div class="big">${resterend(z)}<span class="tag"><i style="background:var(--${c})"></i>${LABEL[c]}</span></div>`}
+    <div class="note">Op ${datumTxt(T)}${z.vorig != null ? `, laatste renovatie gereed ${datumTxt(z.vorig)}` : ""}.</div>
+    ${T < startB[j] && achterB[j] ? `<div class="note">Vandaag ${nf1.format(-v.rest)} jaar over de verwachte levensduur; ingepland binnen de inhaalperiode.</div>` : ""}
+    ${v.bekend ? "" : `<div class="note">Bouwjaar onbekend, leeftijd aangenomen op ${nf0.format(PB.onbekendeLeeftijd * 100)}% van de levensduur.</div>`}
+    <table class="kv">
+      <tr><th>Brugtype</th><td>${esc(b.type)}${b.materiaal ? ", " + esc(b.materiaal) : ""} <small>(basis ${nf0.format(v.basis)} jaar)</small></td></tr>
+      <tr><th>Bouwjaar</th><td>${v.bekend ? b.bouwjaar + " <small>(Kerngis kunstwerken)</small>" : "onbekend"}</td></tr>
+      <tr><th>Intensiteit</th><td>${b.intensiteit ? nf0.format(b.intensiteit) + " mvt/werkdag" : "geen INWEVA-gegevens"} <small>× ${nf1.format(v.verkeersfactor)}</small></td></tr>
+      <tr><th>Vrachtaandeel</th><td>${v.vrachtPct != null ? nf1.format(v.vrachtPct) + "%" : "–"} <small>× ${nf1.format(v.vrachtfactor)}</small></td></tr>
+      <tr><th>Levensduur</th><td>${nf1.format(v.levensduur)} jaar</td></tr>
+      <tr><th>Leeftijd vandaag</th><td>${nf1.format(v.leeftijd)} jaar${v.bekend ? "" : " <small>(geschat)</small>"}</td></tr>
+      <tr><th>${c === "maint" ? "Renovatie" : "Volgende renovatie"}</th><td>${datumTxt(z.ms)} <small>tot</small> ${datumTxt(z.me)}</td></tr>
+    </table>
+    ${vlaggen}`);
 }
 
 /* ---------- Bediening ---------- */
@@ -589,33 +935,47 @@ const CONTROLS = [
   { k: "onderhoudWeken", label: "Duur onderhoudswerk per vak", min: 1, max: 26, step: 1, unit: " weken" },
   { k: "inhaalJaren", label: "Inhaalperiode achterstallig onderhoud", min: 1, max: 10, step: 0.5, unit: " jaar", hint: "Vakken die nu al over hun levensduur zijn" },
   { k: "bundelKm", label: "Werken bundelen tot", min: 0, max: 10, step: 0.5, unit: " km", hint: "Aaneengesloten vakken worden samen onderhouden; 0 = per vak van 100 m" },
-  { k: "onbekendGrijs", label: "Vakken met onbekende leeftijd grijs weergeven", type: "check" },
+  { k: "onbekendGrijs", label: "Vakken zonder informatie (onbekende leeftijd) grijs weergeven", type: "check" },
   { k: "alleenPlanning2027", label: "Alleen vakken met gepland onderhoud in 2027", type: "check" },
   { k: "gebruikEersteRegistratie", label: "Eerste registratiejaar gebruiken als aanlegjaar van nieuwe wegen", type: "check" }
+];
+const CONTROLS_B = [
+  { k: "levensduur.Viaduct", label: "Levensduur viaduct", min: 30, max: 120, step: 5, unit: " jaar", hint: "Jaren tot groot onderhoud of renovatie" },
+  { k: "levensduur.Vaste brug", label: "Levensduur vaste brug", min: 30, max: 120, step: 5, unit: " jaar" },
+  { k: "levensduur.Beweegbare brug", label: "Levensduur beweegbare brug", min: 20, max: 100, step: 5, unit: " jaar" },
+  { k: "levensduur.Ecoduct", label: "Levensduur ecoduct", min: 30, max: 120, step: 5, unit: " jaar" },
+  { k: "levensduur.Fiets- of voetbrug", label: "Levensduur fiets- of voetbrug", min: 20, max: 100, step: 5, unit: " jaar" },
+  { k: "intensiteitGewicht", label: "Gewicht verkeersintensiteit", min: 0, max: 0.5, step: 0.05, hint: "0 = intensiteit niet meegenomen" },
+  { k: "vrachtGewicht", label: "Gewicht vrachtaandeel", min: 0, max: 0.5, step: 0.05, hint: "0 = vrachtaandeel niet meegenomen" },
+  { k: "onderhoudWeken", label: "Duur renovatie per brug", min: 4, max: 156, step: 4, unit: " weken" },
+  { k: "inhaalJaren", label: "Inhaalperiode achterstallige bruggen", min: 1, max: 25, step: 1, unit: " jaar", hint: "Bruggen die nu al over hun levensduur zijn" },
+  { k: "onbekendeLeeftijd", label: "Aangenomen leeftijd zonder bouwjaar", min: 0, max: 1, step: 0.1, hint: "Alleen als grijs weergeven uit staat; 0,5 = halverwege" },
+  { k: "onbekendGrijs", label: "Bruggen zonder bouwjaar grijs weergeven (geen informatie)", type: "check" }
 ];
 const getK = (o, k) => k.split(".").reduce((a, b) => a[b], o);
 const setK = (o, k, v) => { const p = k.split("."); const last = p.pop(); p.reduce((a, b) => a[b], o)[last] = v; };
 function buildControls() {
   const box = document.getElementById("ctl"); box.innerHTML = "";
-  CONTROLS.forEach((c, n) => {
-    const id = "ctl-" + c.k.replace(".", "-");
+  const brug = modus === "bruggen", Q = brug ? PB : P, herreken = brug ? recomputeB : recompute;
+  (brug ? CONTROLS_B : CONTROLS).forEach((c, n) => {
+    const id = (brug ? "ctlb-" : "ctl-") + c.k.replace(/[. ]/g, "-");
     const lab = document.createElement("label");
     if (c.type === "check") {
       lab.className = "check";
       lab.innerHTML = `<input type="checkbox" id="${id}"><span>${c.label}</span>`;
-      const inp = lab.querySelector("input"); inp.checked = getK(P, c.k);
-      inp.addEventListener("change", () => { setK(P, c.k, inp.checked); recompute(); });
+      const inp = lab.querySelector("input"); inp.checked = getK(Q, c.k);
+      inp.addEventListener("change", () => { setK(Q, c.k, inp.checked); herreken(); });
     } else {
       lab.innerHTML = `<span>${c.label}</span><output></output><input type="range" id="${id}" min="${c.min}" max="${c.max}" step="${c.step}">${c.hint ? `<span class="hint">${c.hint}</span>` : ""}`;
       const inp = lab.querySelector("input"), out = lab.querySelector("output");
       const show = () => out.textContent = (c.step < 0.1 ? nf2.format(+inp.value) : c.step < 1 ? nf1.format(+inp.value) : inp.value) + (c.unit || "");
-      inp.value = getK(P, c.k); show();
-      inp.addEventListener("input", () => { setK(P, c.k, +inp.value); show(); recompute(); });
+      inp.value = getK(Q, c.k); show();
+      inp.addEventListener("input", () => { setK(Q, c.k, +inp.value); show(); herreken(); });
     }
     box.appendChild(lab);
   });
   const reset = document.createElement("button"); reset.className = "reset"; reset.textContent = "Standaardwaarden herstellen";
-  reset.addEventListener("click", () => { P = structuredClone(PARAMS_STANDAARD); buildControls(); recompute(); });
+  reset.addEventListener("click", () => { if (brug) { PB = structuredClone(PB_STANDAARD); buildControls(); recomputeB(); } else { P = structuredClone(PARAMS_STANDAARD); buildControls(); recompute(); } });
   box.appendChild(reset);
 }
 
@@ -640,12 +1000,12 @@ cv.addEventListener("pointermove", e => {
 function endPtr(e) {
   const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) lastPinch = null;
   if (!ptrs.size) cv.classList.remove("drag");
-  if (had && !moved && e.type === "pointerup") { const i = pick(e.offsetX, e.offsetY); if (i >= 0) { selected = i; showDetail(i); draw(); } }
+  if (had && !moved && e.type === "pointerup") { const i = pick(e.offsetX, e.offsetY); if (i >= 0) { selected = i; showDetail(i); draw(); } else if (selected >= 0) { selected = -1; leegDetail(); draw(); } }
 }
 cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr);
 cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
 function zoomAt(px, py, f) {
-  const ns = clamp(view.s * f, 60, 200000); f = ns / view.s;
+  const ns = clamp(view.s * f, 60, 400000); f = ns / view.s;
   view.tx = px - (px - view.tx) * f; view.ty = py - (py - view.ty) * f; view.s = ns; draw();
 }
 const centre = () => { const r = cv.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
@@ -706,9 +1066,13 @@ function pasFilterToe(inzoomen) {
     minX = Math.min(minX, h.x1, h.x2); maxX = Math.max(maxX, h.x1, h.x2); minY = Math.min(minY, h.y1, h.y2); maxY = Math.max(maxY, h.y1, h.y2);
   }
   const posities = new Set(wegIdx.get(huidigeWeg).filter(i => zicht[i]).map(i => H[i].weg + ":" + H[i].hm));
-  document.getElementById("fsum").innerHTML = n ? `<b></b>: ${nf0.format(n)} hectovakken, ongeveer ${nf1.format(posities.size / 10)} km weg` : `<b></b>: geen hectovakken binnen dit traject`;
+  zichtB = new Uint8Array(B.length); let nb = 0;
+  B.forEach((b, j) => { if (b.route === huidigeWeg && (!d || b.district === d) && b.hm >= lo && b.hm <= hi) { zichtB[j] = 1; nb++; } });
+  document.getElementById("fsum").innerHTML = modus === "bruggen"
+    ? (nb ? `<b></b>: ${nf0.format(nb)} ${nb === 1 ? "brug" : "bruggen en viaducten"} op ongeveer ${nf1.format(posities.size / 10)} km weg` : `<b></b>: geen bruggen binnen dit traject`)
+    : (n ? `<b></b>: ${nf0.format(n)} hectovakken, ongeveer ${nf1.format(posities.size / 10)} km weg` : `<b></b>: geen hectovakken binnen dit traject`);
   document.getElementById("fsum").firstChild.textContent = huidigeWeg;
-  if (selected >= 0 && !zicht[selected]) { selected = -1; document.getElementById("detail").innerHTML = '<p class="empty">Selecteer een wegvak op de kaart voor de prognose en de onderbouwing.</p>'; }
+  if (selected >= 0 && !(modus === "bruggen" ? zichtB[selected] : zicht[selected])) { selected = -1; leegDetail(); }
   herkleur();
   if (inzoomen && n) zoomNaar(minX, maxX, minY, maxY);
 }
@@ -723,7 +1087,7 @@ function zoomNaar(minX, maxX, minY, maxY) {
 function wisZoek(veld = true) {
   if (veld) zoek.value = "";
   zoekwis.hidden = !zoek.value; zoekmsg.hidden = true; fbar.hidden = true;
-  const had = huidigeWeg; huidigeWeg = null; if (had) zicht = null;
+  const had = huidigeWeg; huidigeWeg = null; if (had) { zicht = null; zichtB = null; }
   if (had) { herkleur(); fitNL(); }
 }
 zoek.addEventListener("input", () => { zoekwis.hidden = !zoek.value; if (vindWeg(zoek.value) !== undefined || !zoek.value) zoekWeg(); else zoekmsg.hidden = true; });
@@ -847,11 +1211,14 @@ function berekenRoute() {
     alle[i] = 1; const h = H[i], j = G.naast.get(h.weg + (h.zijde === "R" ? "L" : "R") + h.hm); if (j !== undefined) alle[j] = 1;
     const n = wegnaam(h); if (telling.get(n) >= 10 && volgorde[volgorde.length - 1] !== n) volgorde.push(n);
   }
-  const knoop = n => [G.px[n] / G.M, -G.py[n] / G.M];
+  const knoop = n => [G.px[n] / G.M, wy(G.py[n] / G.M)];
   route = { van: a[0], naar: b[0], pad, alle, volgorde, km: pad.length / 10, toegang: [ds, dt],
     punten: [[wx(a[1]), wy(a[2]), ...knoop(s0)], [wx(b[1]), wy(b[2]), ...knoop(t)]] };
   zicht = alle;
-  if (selected >= 0 && !zicht[selected]) { selected = -1; document.getElementById("detail").innerHTML = '<p class="empty">Selecteer een wegvak op de kaart voor de prognose en de onderbouwing.</p>'; }
+  const opRoute = new Set(); for (let i = 0; i < H.length; i++) if (alle[i]) opRoute.add(H[i].weg + ":" + H[i].hm);
+  zichtB = new Uint8Array(B.length); B.forEach((b, j) => { if (b.weg != null && opRoute.has(b.weg + ":" + b.hm)) zichtB[j] = 1; });
+  route.opRoute = opRoute;
+  if (selected >= 0 && !(modus === "bruggen" ? zichtB[selected] : zicht[selected])) { selected = -1; leegDetail(); }
   document.getElementById("routesec").hidden = false;
   herkleur();
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -891,10 +1258,12 @@ function groepHtml(titel, kleur, lijst, bezig) {
   return `<div class="rgroep"><h3><i ${kleur === "gepland" ? 'style="border:2px solid var(--maint)"' : `style="background:var(--${kleur})"`}></i>${titel}<b>${nf1.format(lijst.length / 10)} km rijbaan</b></h3><ul>${tr.slice(0, max).map(rij).join("")}</ul>${tr.length > max ? `<div class="meer">en nog ${tr.length - max} trajecten</div>` : ""}</div>`;
 }
 function toonRoute() {
+  if (modus === "bruggen") return toonRouteB();
   const nu = [], gepland = [], binnen1 = [], binnen3 = [];
   for (let i = 0; i < H.length; i++) {
     if (!route.alle[i]) continue;
     const z = toestand(i, T);
+    if (z.c === "unknown") continue;
     if (z.c === "maint") nu.push(i);
     else if (H[i].gepland2027 && T < start[i]) gepland.push(i);
     else if (z.ms - T <= 1) binnen1.push(i);
@@ -916,11 +1285,43 @@ function toonRoute() {
     ${groepHtml("Verwacht binnen 1 tot 3 jaar", "warn", binnen3, false)}
     <p class="note">De route is berekend over het rijkswegennet en is indicatief. Verwacht onderhoud volgt uit het rekenmodel; gepland onderhoud uit de Staat van de Infrastructuur 2026.</p>`;
 }
+function toonRouteB() {
+  if (B.length && !zichtB) { zichtB = new Uint8Array(B.length); B.forEach((b, j) => { if (b.weg != null && route.opRoute.has(b.weg + ":" + b.hm)) zichtB[j] = 1; }); }
+  const nu = [], binnen1 = [], binnen3 = [], grijs = [];
+  let tot = 0;
+  for (let j = 0; j < B.length; j++) {
+    if (!zichtB || !zichtB[j]) continue;
+    tot++;
+    const z = toestandB(j, T);
+    if (z.c === "unknown") grijs.push(j);
+    else if (z.c === "maint") nu.push([j, z]);
+    else if (z.ms - T <= 1) binnen1.push([j, z]);
+    else if (z.ms - T <= 3) binnen3.push([j, z]);
+  }
+  const [st, kop] = nu.length ? ["maint", `Op ${datumTxt(T)} wordt er aan een brug op je route gewerkt`]
+    : binnen1.length ? ["bad", "Brugrenovatie verwacht binnen 12 maanden"]
+    : binnen3.length ? ["warn", "Brugrenovatie verwacht binnen 1 tot 3 jaar"]
+    : ["good", "Geen brugrenovatie verwacht binnen 3 jaar"];
+  const groep = (titel, kleur, lijst, bezig) => {
+    if (!lijst.length) return "";
+    lijst.sort((a, b) => a[1].ms - b[1].ms);
+    const max = 8, rij = ([j, z]) => { const b = B[j]; return `<li>${esc(b.naam || b.type)} <small>${b.route ? esc(b.route) + " km " + nf1.format(b.hm / 10) + ", " : ""}${bezig ? "gereed " + kortTxt(z.me) : "start " + kortTxt(z.ms) + ", gereed " + kortTxt(z.me)}</small></li>`; };
+    return `<div class="rgroep"><h3><i style="background:var(--${kleur})"></i>${titel}<b>${lijst.length} ${lijst.length === 1 ? "brug" : "bruggen"}</b></h3><ul>${lijst.slice(0, max).map(rij).join("")}</ul>${lijst.length > max ? `<div class="meer">en nog ${lijst.length - max} bruggen</div>` : ""}</div>`;
+  };
+  document.getElementById("routeinfo").innerHTML = `
+    <div class="loc">${esc(route.van)} naar ${esc(route.naar)}</div>
+    <div class="note">Via ${route.volgorde.map(esc).join(" → ")}: ${nf0.format(tot)} bruggen en viaducten van Rijkswaterstaat langs de route${grijs.length ? `, waarvan ${grijs.length} zonder informatie (grijs)` : ""}.</div>
+    <div class="rhead" style="--st:var(--${st})"><div><strong>${kop}</strong><span>Peildatum ${datumTxt(T)}</span></div></div>
+    ${groep("Nu in onderhoud", "maint", nu, true)}
+    ${groep("Verwacht binnen 12 maanden", "bad", binnen1, false)}
+    ${groep("Verwacht binnen 1 tot 3 jaar", "warn", binnen3, false)}
+    <p class="note">Bruggen langs de route zijn bruggen bij een hectovak van de route. Verwachte renovaties volgen uit het rekenmodel.</p>`;
+}
 function wisRoute(velden = true, herteken = true) {
   if (velden) { rvan.value = ""; rnaar.value = ""; }
   rwis.hidden = !rvan.value && !rnaar.value; routemsg.hidden = true;
   if (!route) return;
-  route = null; zicht = null; document.getElementById("routesec").hidden = true;
+  route = null; zicht = null; zichtB = null; document.getElementById("routesec").hidden = true;
   if (herteken) { herkleur(); fitNL(); }
 }
 [rvan, rnaar].forEach(el => {
@@ -932,7 +1333,7 @@ rwis.addEventListener("click", () => { wisRoute(); rvan.focus(); });
 
 /* ---------- Peildatum ---------- */
 const ts = document.getElementById("tslider"), tj = document.getElementById("tj"), tm = document.getElementById("tm"), td = document.getElementById("td"), tmsg = document.getElementById("tmsg");
-ts.min = T0; ts.max = TMAX; tj.min = vandaag.getFullYear(); tj.max = TMAX;
+ts.min = T0; ts.max = TMAX; tj.min = vandaag.getFullYear(); tj.max = Math.floor(TMAX);
 {
   const span = TMAX - T0, stapLabel = () => (document.getElementById("ticks").clientWidth < 520 ? 10 : 5);
   const tekenTicks = () => {
@@ -961,7 +1362,7 @@ function uitVelden() {
   let fout = "";
   if (!ok) fout = "Geen geldige datum.";
   else if (d < vandaag) fout = "Kies een datum vanaf vandaag.";
-  else if (y > TMAX || (y === TMAX && (m > 1 || dd > 1))) fout = `Kies een datum tot en met 1 januari ${TMAX}.`;
+  else if (naarJaar(d) > TMAX + 1e-9) fout = `Kies een datum tot en met ${datumTxt(TMAX)}.`;
   [tj, tm, td].forEach(el => el.setAttribute("aria-invalid", fout ? "true" : "false"));
   tmsg.textContent = fout; tmsg.hidden = !fout;
   if (!fout) zetPeildatum(naarJaar(d), "velden");
@@ -983,11 +1384,62 @@ zetPeildatum(T0);
   let bewaard = null; try { bewaard = localStorage.getItem("wegdekwijzer-thema"); } catch (e) {}
   zetThema(["dark", "light", "system"].includes(bewaard) ? bewaard : "dark");
   document.querySelectorAll('input[name="thema"]').forEach(r => r.addEventListener("change", () => zetThema(r.value)));
+  // Mode: (snel)wegen of bruggen
+  const zetModus = k => {
+    if (k !== modus) selected = -1;
+    modus = k;
+    document.getElementById("app").dataset.modus = k;
+    document.getElementById("modus-" + k).checked = true;
+    document.getElementById("modus-waarde").textContent = k === "bruggen" ? "Bruggen" : "(Snel)wegen";
+    document.getElementById("map").setAttribute("aria-label", k === "bruggen" ? "Kaart van de bruggen en viaducten van Rijkswaterstaat, gekleurd naar verwachte jaren tot renovatie" : "Kaart van de rijkswegen, gekleurd naar verwachte jaren tot onderhoud");
+    try { localStorage.setItem("wegdekwijzer-modus", k); } catch (e) {}
+    buildControls();
+    if (huidigeWeg) pasFilterToe(false);
+    if (H.length) herkleur(); else leegDetail();
+    zetStatus();
+  };
+  // Kaartweergave: wegen (eigen kaart, ingezoomd met straten en huizen) of satelliet (luchtfoto)
+  const zetKaart = k => {
+    kaart = k;
+    document.getElementById("kaart-" + k).checked = true;
+    document.getElementById("kaart-waarde").textContent = k === "satelliet" ? "Satelliet" : "Wegen";
+    document.getElementById("mapwrap").classList.toggle("sat", k === "satelliet");
+    try { localStorage.setItem("wegdekwijzer-kaart", k); } catch (e) {}
+    draw();
+  };
+  let bm = null, bk = null; try { bm = localStorage.getItem("wegdekwijzer-modus"); bk = localStorage.getItem("wegdekwijzer-kaart"); } catch (e) {}
+  zetModus(bm === "bruggen" ? "bruggen" : "wegen");
+  zetKaart(bk === "satelliet" ? "satelliet" : "wegen");
+  document.querySelectorAll('input[name="modus"]').forEach(r => r.addEventListener("change", () => zetModus(r.value)));
+  document.querySelectorAll('input[name="kaart"]').forEach(r => r.addEventListener("change", () => zetKaart(r.value)));
   const open = v => { paneel.hidden = !v; gear.setAttribute("aria-expanded", v); };
   gear.addEventListener("click", e => { e.stopPropagation(); open(paneel.hidden); });
   paneel.addEventListener("click", e => e.stopPropagation());
   document.addEventListener("click", () => open(false));
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !paneel.hidden) { open(false); gear.focus(); } });
+}
+
+/* ---------- Paneel en tijdbalk inklappen ---------- */
+{
+  const app = document.getElementById("app"), pk = document.getElementById("paneelknop"), tk = document.getElementById("tijdknop"), pop = document.getElementById("popup");
+  const zetPaneel = open => {
+    app.classList.toggle("zonder-paneel", !open);
+    pk.textContent = open ? "Paneel inklappen ›" : "‹ Paneel tonen";
+    pk.setAttribute("aria-expanded", open);
+    pop.hidden = open || selected < 0;
+    try { localStorage.setItem("wegdekwijzer-paneel", open ? "open" : "dicht"); } catch (e) {}
+  };
+  const zetTijd = open => {
+    app.classList.toggle("tijd-dicht", !open);
+    tk.textContent = open ? "Inklappen ▾" : "Uitklappen ▴";
+    tk.setAttribute("aria-expanded", open);
+    try { localStorage.setItem("wegdekwijzer-tijdbalk", open ? "open" : "dicht"); } catch (e) {}
+  };
+  pk.addEventListener("click", () => zetPaneel(app.classList.contains("zonder-paneel")));
+  tk.addEventListener("click", () => zetTijd(app.classList.contains("tijd-dicht")));
+  document.getElementById("popupsluit").addEventListener("click", () => { pop.hidden = true; selected = -1; leegDetail(); draw(); });
+  let bp = null, bt = null; try { bp = localStorage.getItem("wegdekwijzer-paneel"); bt = localStorage.getItem("wegdekwijzer-tijdbalk"); } catch (e) {}
+  zetPaneel(bp !== "dicht"); zetTijd(bt !== "dicht");
 }
 
 buildControls();

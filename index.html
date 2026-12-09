@@ -467,6 +467,7 @@ let start = [];    // startmoment eerstvolgend onderhoud (decimaal jaar)
 let achterstallig = [];
 let B = [], predB = [], startB = [], clsB = [], achterB = [];   // bruggen
 let waterVl = [], waterLn = [];   // meren en rivieren
+let grens = [];   // landsgrens NL incl. binnen- en kustwater, voor het afknippen van de luchtfoto
 let EX = [], exGrid = new Map(), selEx = -1, exKm = 0;   // overige rijks- en provinciale wegen zonder gegevens (grijs)
 
 /* ---------- Datums ---------- */
@@ -505,11 +506,13 @@ async function load() {
   laadExtra();
 }
 async function laadExtra() {
-  const [bj, wj, ej] = await Promise.all([
+  const [bj, wj, ej, gj] = await Promise.all([
     fetch("bruggen.json").then(r => r.json()).catch(() => null),
     fetch("water.json").then(r => r.json()).catch(() => null),
-    fetch("wegen_extra.json").then(r => r.json()).catch(() => null)
+    fetch("wegen_extra.json").then(r => r.json()).catch(() => null),
+    fetch("grens.json").then(r => r.json()).catch(() => null)
   ]);
+  if (gj) grens = gj.polygonen.map(poly => poly.map(ring => ring.map(([lon, lat]) => [wx(lon), wy(lat)])));
   if (ej) {
     EX = ej.rows.map(([naam, beh, pts]) => {
       const p = pts.map(([lon, lat]) => [wx(lon), wy(lat)]);
@@ -648,6 +651,14 @@ function render() {
   if (kaart === "satelliet") {
     // Ondergrond: open water in luchtfotokleur, land als reserve zolang de luchtfoto (nog) niet laadt.
     // PDOK levert boven open water (IJsselmeer, Noordzee) witte tegels; die pixels worden doorzichtig gemaakt.
+    // Buiten Nederland geen luchtfoto: neutraal vlak; binnen de landsgrens (incl. water) wel
+    ctx.fillStyle = "#1c232c"; ctx.fillRect(0, 0, W, Hh);
+    ctx.save();
+    if (grens.length) {
+      ctx.beginPath();
+      for (const poly of grens) for (const ring of poly) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
+      ctx.clip("evenodd");
+    }
     ctx.fillStyle = "#1b3346"; ctx.fillRect(0, 0, W, Hh);
     ctx.fillStyle = "#2b3a2c"; ctx.beginPath();
     for (const poly of land) for (const ring of poly) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
@@ -659,6 +670,13 @@ function render() {
     // pas heel ver ingezoomd komt de scherpere 8 cm-foto erover (die stopt bij open water)
     tekenTegels("luchtfoto25", W, Hh, 1);
     if (tegelZoom() >= 17.5) tekenTegels("luchtfoto", W, Hh, 1);
+    ctx.restore();
+    // landsgrens als dunne lijn
+    if (grens.length) {
+      ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1; ctx.beginPath();
+      for (const poly of grens) for (const ring of poly) { ring.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); }
+      ctx.stroke();
+    }
   } else {
     ctx.fillStyle = css("--land"); ctx.strokeStyle = css("--landline"); ctx.lineWidth = 1; ctx.lineJoin = "round";
     for (const poly of land) {

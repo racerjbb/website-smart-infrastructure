@@ -160,6 +160,8 @@ table.kv small { color: var(--muted); }
 .tb-fields label { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
 .tb-fields input { font: 16px var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg); border: 1px solid var(--line); padding: 5px 8px; width: 5.2em; }
 .tb-fields input#tj { width: 6.2em; }
+.tb-fields select { font: 16px var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); padding: 5px 8px; height: 35px; }
+.tb-fields select[aria-invalid="true"] { border-color: var(--bad); }
 .tb-fields input[aria-invalid="true"] { border-color: var(--bad); }
 .tb-fields .reset { padding: 7px 12px; }
 .tb-msg { font-size: 13px; color: var(--bad); align-self: center; }
@@ -284,7 +286,7 @@ table.kv small { color: var(--muted); }
     </div>
     <div class="tb-fields">
       <label for="tj">Jaar<input type="number" id="tj" inputmode="numeric"></label>
-      <label for="tm">Maand<input type="number" id="tm" min="1" max="12" inputmode="numeric"></label>
+      <label for="tm">Maand<select id="tm"><option value="1">januari</option><option value="2">februari</option><option value="3">maart</option><option value="4">april</option><option value="5">mei</option><option value="6">juni</option><option value="7">juli</option><option value="8">augustus</option><option value="9">september</option><option value="10">oktober</option><option value="11">november</option><option value="12">december</option></select></label>
       <label for="td">Dag<input type="number" id="td" min="1" max="31" inputmode="numeric"></label>
       <button class="reset" id="tnow" type="button">Vandaag</button>
       <span class="tb-msg" id="tmsg" hidden></span>

@@ -10,7 +10,7 @@ Interactieve kaart van de rijkswegen (A-wegen en aansluitende N-wegen) met per h
 - Inklapbaar paneel en tijdbalk; met ingeklapt paneel verschijnt de info in een vakje op de kaart
 - Tijdslider en datumvelden om tot 25 jaar vooruit te kijken
 - Zoeken op weg met filter op rijrichting, district en kilometers
-- Routewijzer: onderhoud op je dagelijkse route, van en naar plaatsen, straten en adressen (PDOK Locatieserver)
+- Routewijzer: onderhoud op je dagelijkse route, van en naar plaatsen, straten en adressen (PDOK Locatieserver); de route loopt over rijkswegen, N-wegen en de stukken N-weg door dorpen en steden
 - Instellingen (tandwiel): Mode, Kaartweergave en Weergave (donker, licht of zoals het apparaat)
 
 ## Bestanden

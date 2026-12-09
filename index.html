@@ -518,7 +518,7 @@ async function laadExtra() {
       const p = pts.map(([lon, lat]) => [wx(lon), wy(lat)]);
       let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
       for (const [x, y] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
-      return { naam, beh, p, bb: [a, b, c, d] };
+      return { naam, beh, p, ll: pts, bb: [a, b, c, d] };
     });
     EX.forEach((e, k) => { for (let i = 1; i < e.p.length; i++) { const key = Math.floor((e.p[i - 1][0] + e.p[i][0]) / 2 / CELL) + "," + Math.floor((e.p[i - 1][1] + e.p[i][1]) / 2 / CELL); (exGrid.get(key) || exGrid.set(key, []).get(key)).push(k, i); } });
     // Lengte per weg, voor minder detail bij uitzoomen: korte en naamloze wegen verdwijnen eerst
@@ -527,6 +527,8 @@ async function laadExtra() {
     // per wegnummer (over alle beheerders samen), zodat een weg niet in stukken verdwijnt waar de beheerder wisselt
     EX.forEach(e => { e.weg = /^[AN]\d/.test(e.naam) ? perWeg.get(e.naam) : 0; });
   }
+  // Routeplanner opnieuw opbouwen, nu ook over de N-wegen en de stukken door dorpen en steden
+  if (EX.length) { bouwGraaf(); if (route) { route = null; berekenRoute(); } }
   if (wj) {
     const bb = pts => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d]; };
     waterVl = wj.vlakken.map(p => { const r = p.map(ring => ring.map(([lon, lat]) => [wx(lon), wy(lat)])); return { r, bb: bb(r[0]) }; });
@@ -753,6 +755,14 @@ function render() {
   tekenRouteEnSelectie(X, Y, lw);
 }
 function tekenRouteEnSelectie(X, Y, lw) {
+  if (route && route.exPad && route.exPad.length) {
+    ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = lw + 2.5; ctx.lineCap = "round";
+    for (const pass of [0, 1]) {
+      ctx.beginPath();
+      for (const [k, i] of route.exPad) { const e = EX[k]; ctx.moveTo(X(e.p[i - 1][0]), Y(e.p[i - 1][1])); ctx.lineTo(X(e.p[i][0]), Y(e.p[i][1])); }
+      ctx.stroke(); ctx.strokeStyle = css("--unknown"); ctx.lineWidth = lw;
+    }
+  }
   if (route) {
     ctx.strokeStyle = css("--ink"); ctx.fillStyle = css("--panel"); ctx.lineWidth = 2;
     for (const [px, py, nx, ny] of route.punten) {
@@ -1268,14 +1278,34 @@ function bouwGraaf() {
   const nid = (lon, lat) => { const k = Math.round(lon * 1e5) + "," + Math.round(lat * 1e5); let n = nodes.get(k); if (n === undefined) { n = px.length; nodes.set(k, n); px.push(lon * KX * M); py.push(lat * M); adj.push([]); } return n; };
   const add = (a, b, L, i) => { adj[a].push(b, L, i); adj[b].push(a, L, i); };
   const naast = new Map();
-  H.forEach((h, i) => { const a = nid(h.c[0], h.c[1]), b = nid(h.c[2], h.c[3]); add(a, b, Math.hypot(px[a] - px[b], py[a] - py[b]), i); naast.set(h.weg + h.zijde + h.hm, i); });
-  // Knooppunten en aansluitingen: knopen binnen 150 m van elkaar verbinden
+  // Kosten = reistijd: snelweg-hectovak ×1 (ca. 100 km/u), N-weg ×1,25 (80 km/u), stukken door de bebouwde kom ×1,6
+  H.forEach((h, i) => { const a = nid(h.c[0], h.c[1]), b = nid(h.c[2], h.c[3]); add(a, b, Math.hypot(px[a] - px[b], py[a] - py[b]) * (/^N/.test(h.route) ? 1.25 : 1), i); naast.set(h.weg + h.zijde + h.hm, i); });
+  const knoopsoort = [];   // 1 = eindpunt (hectovak of uiteinde van een overige weg), 2 = tussenpunt van een overige weg
+  for (let n = 0; n < px.length; n++) knoopsoort[n] = 1;
+  const exSeg = [], lijnVan = [];
+  EX.forEach((e, k) => {
+    const f = /^[AN]\d/.test(e.naam) && !/gemeente/.test(e.beh) ? 1.25 : 1.6;
+    let vorige = -1;
+    e.ll.forEach(([lon, lat], i) => {
+      const n = nid(lon, lat);
+      if (knoopsoort[n] === undefined) knoopsoort[n] = 2;
+      if (i === 0 || i === e.ll.length - 1) knoopsoort[n] = 1;
+      lijnVan[n] = k;
+      if (vorige >= 0 && vorige !== n) { exSeg.push([k, i]); add(vorige, n, Math.hypot(px[vorige] - px[n], py[vorige] - py[n]) * f, -2 - (exSeg.length - 1)); }
+      vorige = n;
+    });
+  });
+  // Knooppunten en aansluitingen: eindpunten binnen 150 m van elkaar verbinden; tussenpunten van overige wegen
+  // alleen met knopen binnen 25 m (kruispunten), met een extra straf zodat viaducten geen nep-afslagen worden
   const D = 150, g = new Map(), cel = n => Math.floor(px[n] / D) + "," + Math.floor(py[n] / D);
   for (let n = 0; n < px.length; n++) { const k = cel(n); (g.get(k) || g.set(k, []).get(k)).push(n); }
   for (let n = 0; n < px.length; n++) {
     const gx = Math.floor(px[n] / D), gy = Math.floor(py[n] / D);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const m of g.get((gx + a) + "," + (gy + b)) || []) {
-      if (m <= n) continue; const d = Math.hypot(px[n] - px[m], py[n] - py[m]); if (d < D) add(n, m, d * 1.5 + 20, -1);
+      if (m <= n) continue;
+      const d = Math.hypot(px[n] - px[m], py[n] - py[m]);
+      if (knoopsoort[n] === 1 && knoopsoort[m] === 1) { if (d < D) add(n, m, d * 1.5 + 20, -1); }
+      else if (d < 25 && !(lijnVan[n] !== undefined && lijnVan[n] === lijnVan[m])) add(n, m, d * 1.5 + 150, -1);
     }
   }
   const comp = new Int32Array(px.length).fill(-1); let best = 0, bestSize = 0, c = 0;
@@ -1285,7 +1315,7 @@ function bouwGraaf() {
     while (st.length) { const u = st.pop(); size++; const A = adj[u]; for (let j = 0; j < A.length; j += 3) if (comp[A[j]] < 0) { comp[A[j]] = c; st.push(A[j]); } }
     if (size > bestSize) { bestSize = size; best = c; } c++;
   }
-  G = { px, py, adj, comp, best, naast, M };
+  G = { px, py, adj, comp, best, naast, M, exSeg };
 }
 function dichtstbij(lon, lat) {
   const x = lon * KX * G.M, y = lat * G.M; let b = -1, bd = Infinity;
@@ -1303,7 +1333,7 @@ function kortstePad(s0, t) {
     for (let j = 0; j < A.length; j += 3) { const v = A[j], nd = d + A[j + 1]; if (nd < dist[v]) { dist[v] = nd; prevN[v] = u; prevE[v] = A[j + 2]; push(nd, v); } }
   }
   if (!isFinite(dist[t])) return null;
-  const pad = []; for (let u = t; u !== s0; u = prevN[u]) if (prevE[u] >= 0) pad.push(prevE[u]);
+  const pad = []; for (let u = t; u !== s0; u = prevN[u]) if (prevE[u] !== -1) pad.push(prevE[u]);
   return pad.reverse();
 }
 /* Straten en adressen: PDOK Locatieserver (alleen waar de pagina externe verzoeken mag doen) */
@@ -1359,17 +1389,22 @@ async function berekenRoute() {
   if (fout || !a || !b) return;
   if (route && route.van === a[0] && route.naar === b[0]) return;
   const [s0, ds] = dichtstbij(a[1], a[2]), [t, dt] = dichtstbij(b[1], b[2]);
-  const pad = s0 === t ? [] : kortstePad(s0, t);
-  if (!pad || !pad.length) { routemsg.textContent = "Deze route gaat niet over rijkswegen."; routemsg.hidden = false; return; }
+  const heelPad = s0 === t ? [] : kortstePad(s0, t);
+  if (!heelPad || !heelPad.length) { routemsg.textContent = "Geen route gevonden over het wegennet op de kaart."; routemsg.hidden = false; return; }
   if (huidigeWeg) { zoek.value = ""; wisZoek(); }
+  const pad = heelPad.filter(i => i >= 0), exPad = heelPad.filter(i => i <= -2).map(i => G.exSeg[-i - 2]);
+  const segLen = ([k, i]) => { const e = EX[k], A = e.ll[i - 1], B = e.ll[i]; return Math.hypot((B[0] - A[0]) * KX, B[1] - A[1]) * 111.32; };
   const alle = new Uint8Array(H.length), volgorde = [], telling = new Map();
-  for (const i of pad) { const n = wegnaam(H[i]); telling.set(n, (telling.get(n) || 0) + 1); }
-  for (const i of pad) {
-    alle[i] = 1; const h = H[i], j = G.naast.get(h.weg + (h.zijde === "R" ? "L" : "R") + h.hm); if (j !== undefined) alle[j] = 1;
-    const n = wegnaam(h); if (telling.get(n) >= 10 && volgorde[volgorde.length - 1] !== n) volgorde.push(n);
+  const naamVan = i => i >= 0 ? wegnaam(H[i]) : (EX[G.exSeg[-i - 2][0]].naam || "lokale weg");
+  const lengte = i => i >= 0 ? 0.1 : segLen(G.exSeg[-i - 2]);
+  let exKmRoute = 0;
+  for (const i of heelPad) { const n = naamVan(i); telling.set(n, (telling.get(n) || 0) + lengte(i)); if (i < 0) exKmRoute += lengte(i); }
+  for (const i of heelPad) {
+    if (i >= 0) { alle[i] = 1; const h = H[i], j = G.naast.get(h.weg + (h.zijde === "R" ? "L" : "R") + h.hm); if (j !== undefined) alle[j] = 1; }
+    const n = naamVan(i); if (telling.get(n) >= 1 && /^[AN]\d/.test(n) && volgorde[volgorde.length - 1] !== n) volgorde.push(n);
   }
   const knoop = n => [G.px[n] / G.M, wy(G.py[n] / G.M)];
-  route = { van: a[0], naar: b[0], pad, alle, volgorde, km: pad.length / 10, toegang: [ds, dt],
+  route = { van: a[0], naar: b[0], pad, exPad, exKm: exKmRoute, alle, volgorde, km: pad.length / 10 + exKmRoute, rwKm: pad.length / 10, toegang: [ds, dt],
     punten: [[wx(a[1]), wy(a[2]), ...knoop(s0)], [wx(b[1]), wy(b[2]), ...knoop(t)]] };
   zicht = alle;
   const opRoute = new Set(); for (let i = 0; i < H.length; i++) if (alle[i]) opRoute.add(H[i].weg + ":" + H[i].hm);
@@ -1381,6 +1416,7 @@ async function berekenRoute() {
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const [x1, y1, x2, y2] of route.punten) { minX = Math.min(minX, x1, x2); maxX = Math.max(maxX, x1, x2); minY = Math.min(minY, y1, y2); maxY = Math.max(maxY, y1, y2); }
   for (const i of pad) { const h = H[i]; minX = Math.min(minX, h.x1); maxX = Math.max(maxX, h.x1); minY = Math.min(minY, h.y1); maxY = Math.max(maxY, h.y1); }
+  for (const [k, i] of exPad) { const [x, y] = EX[k].p[i]; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
   zoomNaar(minX, maxX, minY, maxY);
   document.getElementById("routesec").scrollIntoView({ block: "nearest" });
 }
@@ -1434,7 +1470,7 @@ function toonRoute() {
   const toeg = route.toegang.map(d => d / 1000);
   document.getElementById("routeinfo").innerHTML = `
     <div class="loc">${esc(route.van)} naar ${esc(route.naar)}</div>
-    <div class="note">Via ${route.volgorde.map(esc).join(" → ")}, ongeveer ${nf0.format(route.km)} km over rijkswegen. Begin en einde van de rit (${nf1.format(toeg[0])} en ${nf1.format(toeg[1])} km hemelsbreed) liggen buiten het rijkswegennet en worden niet beoordeeld. Beide rijrichtingen tellen mee.</div>
+    <div class="note">Via ${route.volgorde.map(esc).join(" → ")}, ongeveer ${nf0.format(route.km)} km, waarvan ${nf0.format(route.rwKm)} km over rijkswegen met een prognose${route.exKm >= 0.5 ? ` en ${nf0.format(route.exKm)} km over N-wegen en andere wegen zonder gegevens (grijs, niet beoordeeld)` : ""}. Begin en einde van de rit (${nf1.format(toeg[0])} en ${nf1.format(toeg[1])} km hemelsbreed) liggen buiten dit wegennet. Beide rijrichtingen tellen mee.</div>
     <div class="rhead" style="--st:var(--${st})"><div><strong>${kop}</strong><span>Peildatum ${datumTxt(T)}</span></div></div>
     ${groepHtml("Nu in onderhoud", "maint", nu, true)}
     ${groepHtml("Gepland door Rijkswaterstaat (2027)", "gepland", gepland, false)}

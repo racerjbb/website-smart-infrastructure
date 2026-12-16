@@ -1,12 +1,16 @@
 """Voegt de bruggen en viaducten van de provincies (N-wegen) toe aan bruggen.json.
 
-Gebruik: python3 build_bruggen_provincies.py bgt_overbruggingsdeel_provincies.geojson wegen_extra.json bruggen.json
+Gebruik: python3 build_bruggen_provincies.py bgt_overbruggingsdeel_provincies.geojson wegen_extra.json bruggen.json [zuid-holland_kunstwerken_bouwjaar.txt]
 
 Bron: Basisregistratie Grootschalige Topografie (BGT), laag overbruggingsdeel, via PDOK OGC API
 (api.pdok.nl/kadaster/bgt/ogc/v1/collections/overbruggingsdeel, bronhouder P0020..P0031 = de twaalf provincies),
 alleen actuele objecten (eind_registratie leeg). De BGT heeft geen bouwjaar: deze bruggen zijn grijs (geen informatie).
 De dichtstbijzijnde N-weg uit wegen_extra.json (NWB, binnen 40 m) geeft het wegnummer.
 Ook de bruggen van Rijkswaterstaat zonder hectovak (N-wegen van het Rijk) krijgen zo een wegnummer.
+Zuid-Holland publiceert wel een aanlegjaar (WFS geodata.zuid-holland.nl, verkeer:ABS_W_KUNSTWERKEN, veld Aanlegjaar).
+Het optionele vierde bestand bevat die bruggen compact als "lon*1e4,lat*1e4,jaar,type;..." (type V vaste brug,
+B beweegbaar, D viaduct, A aquaduct, E ecoduct, L leidingviaduct; zonder RWS en ProRail). Een BGT-brug binnen 40 m
+krijgt dat bouwjaar; bruggen uit de lijst zonder BGT-brug worden als punt toegevoegd.
 Draai na build_bruggen.py; het script is herhaalbaar (eerdere provinciale rijen worden eerst verwijderd).
 """
 import json, math, sys, warnings
@@ -119,7 +123,44 @@ for bh, lijst in delen.items():
         rij[fi["beheerder"]] = "Provincie " + PROV[bh]
         uit.append(rij); stats[PROV[bh]] += 1; stats[typ] += 1
 
+# Zuid-Holland: aanlegjaar uit het eigen kunstwerkenbestand van de provincie
+if len(sys.argv) > 4:
+    ZT = {"V": "Vaste brug", "B": "Beweegbare brug", "D": "Viaduct", "A": "Aquaduct", "E": "Ecoduct", "L": "Viaduct"}
+    zh = [(int(a) / 1e4, int(b) / 1e4, int(c), t) for a, b, c, t in (x.split(",") for x in open(sys.argv[4]).read().strip().split(";"))]
+    # punten op dezelfde plek (beweegbare brug + aanbruggen) samenvoegen; de beweegbare brug telt
+    plekken = []
+    for x, y, j, t in sorted(zh, key=lambda z: z[3] != "B"):
+        for q in plekken:
+            if math.hypot((q[0] - x) * KX, q[1] - y) * M < 15:
+                break
+        else:
+            plekken.append([x, y, j, t])
+    zhrijen = [r for r in uit if r[fi["beheerder"]] == "Provincie Zuid-Holland"]
+    geos = [unary_union([sx(shape({"type": "Polygon", "coordinates": [ring]})) for ring in r[fi["ringen"]]]) for r in zhrijen]
+    gtree = STRtree(geos)
+    gekoppeld = nieuw = 0
+    for x, y, j, t in plekken:
+        pt = Point(x * KX, y)
+        kand = sorted((geos[k].distance(pt) * M, k) for k in gtree.query(pt.buffer(40 / M)))
+        kand = [k for d, k in kand if d < 40]
+        if kand:
+            r = zhrijen[kand[0]]
+            if r[fi["bouwjaar"]] is None:
+                r[fi["bouwjaar"]] = j; r[fi["type"]] = ZT[t]; gekoppeld += 1
+            continue
+        if any(rws_geo[k].distance(pt) * M < 20 for k in rws_tree.query(pt.buffer(20 / M))):
+            continue   # staat al als brug van Rijkswaterstaat op de kaart
+        naam, _ = dichtste_weg(pt, 60)
+        rij = [None] * len(velden)
+        rij[fi["c"]] = [x, y]; rij[fi["ringen"]] = []; rij[fi["type"]] = ZT[t]; rij[fi["bouwjaar"]] = j
+        rij[fi["route"]] = naam if naam and naam[:1] in "AN" and naam[1:2].isdigit() else None
+        rij[fi["district"]] = rij[fi["beheerder"]] = "Provincie Zuid-Holland"
+        for k in ("gepland", "uitgesteld", "inspectie"):
+            rij[fi[k]] = 0
+        uit.append(rij); nieuw += 1
+    print("Zuid-Holland:", len(plekken), "kunstwerken met aanlegjaar;", gekoppeld, "aan een BGT-brug gekoppeld;", nieuw, "als punt toegevoegd")
+
 br["rows"] += uit
-br["bron"] = "Rijkswaterstaat Kerngis droog (kunstwerken), CC0; provincies: BGT overbruggingsdeel (PDOK), CC BY 4.0"
+br["bron"] = "Rijkswaterstaat Kerngis droog (kunstwerken), CC0; provincies: BGT overbruggingsdeel (PDOK), CC BY 4.0; aanlegjaar Zuid-Holland: Areaal beheer kunstwerken (provincie Zuid-Holland)"
 json.dump(br, open(br_path, "w"), separators=(",", ":"), ensure_ascii=False)
 print(len(uit), "provinciale bruggen toegevoegd;", n_rws, "RWS-bruggen kregen een N-wegnummer;", dict(stats))

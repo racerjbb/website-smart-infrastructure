@@ -13,7 +13,7 @@
    PICTURE de kaart van alle rijkswegen, per hectovak gekleurd
    COLOUR navy #041e42 (donker) of licht, oranje #c84e00 banners, groen #147000 punten
    TYPE Source Serif 4 + IBM Plex Mono voor getallen
-   LAYOUT laptop: banner, kaart links, paneel rechts, tijdbalk onder; telefoon: gestapeld */
+   LAYOUT banner met menuknoppen (Mode, Bronnen & Rekenmodel, Parameters), kaart met pop-up, tijdbalk onder */
 :root {
   --orange: #c84e00; --green: #147000; --on-orange: #ffffff;
   --bg: #041e42; --panel: #072752; --ink: #eef2f7; --muted: #a9b6c9; --line: #1f4374; --soft: #0b315f;
@@ -40,7 +40,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
-.app { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
 header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 24px; padding-block: 12px 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); background: var(--panel); }
 .banner { position: relative; flex-basis: 100%; display: flex; align-items: center; gap: 4px 20px; flex-wrap: wrap; background: var(--orange); color: var(--on-orange); padding: 10px 120px 10px 18px; min-height: 64px; box-shadow: 0 2px 6px rgb(0 0 0 / .25); }
 .banner::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 56px; background: var(--green); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
@@ -50,12 +50,38 @@ h1 { font-weight: 700; font-size: 32px; margin: 0; line-height: 1.05; letter-spa
 .gear { position: absolute; right: 62px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--on-orange); cursor: pointer; z-index: 2; }
 .gear:hover, .gear[aria-expanded="true"] { background: rgb(0 0 0 / .15); }
 .gear svg { width: 26px; height: 26px; }
-.settings { position: absolute; right: 62px; top: calc(100% + 6px); z-index: 20; width: 260px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .3); padding: 14px 16px; }
+.settings { position: absolute; right: 62px; top: calc(100% + 6px); z-index: 20; width: 260px; max-width: calc(100vw - 24px); max-height: calc(100vh - 140px); overflow-y: auto; background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .3); padding: 14px 16px; }
 .settings h2 { margin-bottom: 12px; }
 .settings fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
 .settings legend { font-size: 14px; font-weight: 600; margin-bottom: 6px; padding: 0; }
 .settings label { display: flex; gap: 8px; align-items: center; font-size: 15px; cursor: pointer; min-height: 28px; }
 .settings input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.menu { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.menuknop { font: 600 15px var(--font-body); color: var(--on-orange); background: transparent; border: 1px solid rgb(255 255 255 / .7); padding: 6px 12px; min-height: 36px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.menuknop::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.menuknop:hover { background: rgb(0 0 0 / .15); }
+.menuknop[aria-expanded="true"] { background: rgb(0 0 0 / .22); }
+.menuknop[aria-expanded="true"]::after { transform: translateY(2px) rotate(-135deg); }
+.settings.breed { width: 460px; }
+.settings.middel { width: 360px; }
+.settings section { padding-block: 12px; }
+.settings section:first-of-type { padding-top: 0; }
+.vars { margin: 12px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 0 12px; font-size: 14px; }
+.vars dt { font-family: var(--font-data); font-weight: 700; padding: 6px 0; border-top: 1px solid var(--line); white-space: nowrap; }
+.vars dd { margin: 0; padding: 6px 0; border-top: 1px solid var(--line); color: var(--ink); }
+.vars dd small { display: block; color: var(--muted); font-size: 13px; }
+.rijbaan { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 12px; border: 1px solid var(--line); background: var(--soft); padding: 3px; }
+.rijbaan[hidden] { display: none; }
+.rijbaan::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); background: var(--orange); transition: transform .2s ease; }
+.rijbaan[data-zijde="R"]::before { transform: translateX(100%); }
+.rijbaan[data-zijde="M"]::before { width: calc(100% - 6px); background: var(--line); }
+.rijbaan button { position: relative; font: 14px var(--font-body); color: var(--ink); background: transparent; border: 0; padding: 6px 8px; min-height: 34px; cursor: pointer; }
+.rijbaan button[aria-pressed="true"] { color: var(--on-orange); font-weight: 600; }
+.rijbaan button:disabled { color: var(--muted); cursor: default; }
+.rijbaan-note { grid-column: 1 / -1; position: relative; text-align: center; font-size: 13px; padding: 6px 8px; }
+.terug { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 4px 10px; margin: 0 0 10px; cursor: pointer; }
+.terug:hover { background: var(--soft); }
+.terug[hidden], #routedeel[hidden], #detaildeel[hidden] { display: none; }
 .set-groep { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .set-groep summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }
 .set-groep summary::-webkit-details-marker { display: none; }
@@ -165,17 +191,15 @@ table.kv small { color: var(--muted); }
 .tb-fields input[aria-invalid="true"] { border-color: var(--bad); }
 .tb-fields .reset { padding: 7px 12px; }
 .tb-msg { font-size: 13px; color: var(--bad); align-self: center; }
-/* Inklapbaar paneel en tijdbalk */
-.app.zonder-paneel { grid-template-columns: minmax(0, 1fr) 0; }
-.app.zonder-paneel aside { display: none; }
+/* Inklapbare tijdbalk */
 .app.tijd-dicht .tb-slider, .app.tijd-dicht .tb-fields { display: none; }
 .app.tijd-dicht .timebar { padding-block: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
 .klap { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 4px 10px; min-height: 32px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .klap:hover { background: var(--soft); }
-.paneelknop { position: absolute; right: 58px; top: 12px; }
-.popup { position: absolute; right: 58px; top: 56px; width: min(340px, calc(100% - 72px)); max-height: calc(100% - 124px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .3); padding: 10px 14px 14px; z-index: 5; }
+.popup { position: absolute; right: 58px; top: 12px; width: min(360px, calc(100% - 72px)); max-height: calc(100% - 80px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .3); padding: 10px 14px 14px; z-index: 5; }
 .popup[hidden], .kaartmelding[hidden], .m-wegen[hidden] { display: none; }
 .popup h2 { margin-right: 36px; }
+.popup #detaildeel h2 { margin-bottom: 10px; }
 .popup .sluit { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border: 0; background: transparent; color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
 .popup .sluit:hover { background: var(--soft); }
 .app[data-modus="wegen"] .m-bruggen, .app[data-modus="bruggen"] .m-wegen { display: none !important; }
@@ -183,11 +207,15 @@ table.kv small { color: var(--muted); }
 .kaartmelding { position: absolute; left: 12px; bottom: 76px; max-width: min(360px, calc(100% - 24px)); font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 6px 10px; }
 .mapwrap.sat { background: #0a1a2c; }
 @media (max-width: 820px) {
-  .app.zonder-paneel { grid-template-columns: minmax(0, 1fr); }
   .timebar { grid-row: 3; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
   .tb-sum { margin-left: 0; }
-  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 62vh auto auto; height: auto; }
-  aside { border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 62vh auto; height: auto; }
+  .menu { margin-left: 0; flex-basis: 100%; }
+  .settings, .settings.breed, .settings.middel { left: 0; right: 0; width: auto; max-width: none; }
+  .menuknop { font-size: 14px; padding: 4px 9px; min-height: 34px; }
+  .vars { grid-template-columns: minmax(0, 1fr); }
+  .vars dt { padding-bottom: 0; }
+  .vars dd { border-top: 0; padding-top: 2px; }
   .legend { margin-left: 0; }
 }
 </style>
@@ -197,20 +225,83 @@ table.kv small { color: var(--muted); }
     <div class="banner">
       <h1>Smart Infra</h1>
       <div class="sub"><b>Wegdekwijzer</b><span class="m-wegen">Prognose resterende levensduur van de deklaag, rijkswegen, per hectovak (100 m)</span><span class="m-bruggen">Prognose groot onderhoud en renovatie van bruggen en viaducten van Rijkswaterstaat</span></div>
-      <button type="button" class="gear" id="gear" aria-label="Instellingen" aria-expanded="false" aria-controls="settings">
+      <nav class="menu" aria-label="Menu">
+        <button type="button" class="menuknop" id="knop-modus" data-drop="drop-modus" aria-expanded="false" aria-controls="drop-modus">Mode</button>
+        <button type="button" class="menuknop" id="knop-bronnen" data-drop="drop-bronnen" aria-expanded="false" aria-controls="drop-bronnen">Bronnen &amp; Rekenmodel</button>
+        <button type="button" class="menuknop" id="knop-param" data-drop="drop-param" aria-expanded="false" aria-controls="drop-param">Parameters</button>
+      </nav>
+      <div class="settings" id="drop-modus" role="dialog" aria-label="Mode" hidden>
+        <h2>Mode</h2>
+        <fieldset>
+          <legend class="sr">Mode</legend>
+          <label><input type="radio" name="modus" value="wegen" id="modus-wegen"> (Snel)wegen <span class="set-waarde">deklaag per hectovak</span></label>
+          <label><input type="radio" name="modus" value="bruggen" id="modus-bruggen"> Bruggen <span class="set-waarde">bruggen en viaducten</span></label>
+        </fieldset>
+      </div>
+      <div class="settings breed" id="drop-bronnen" role="dialog" aria-label="Bronnen en rekenmodel" hidden>
+        <section>
+          <h2>Rekenmodel</h2>
+      <div class="formula m-wegen">levensduur = basis(deklaagtype)
+          × verkeersfactor
+          × vrachtfactor
+restduur  = levensduur − leeftijd
+start     = vandaag + restduur
+gereed    = start + duur onderhoudswerk</div>
+      <div class="formula m-bruggen">levensduur = basis(brugtype)
+          × verkeersfactor
+          × vrachtfactor
+restduur  = levensduur − leeftijd
+leeftijd  = vandaag − bouwjaar
+start     = vandaag + restduur
+gereed    = start + duur renovatie</div>
+      <dl class="vars m-wegen" aria-label="Uitleg van de variabelen">
+        <dt>levensduur</dt><dd>Hoeveel jaar de deklaag op dit vak naar verwachting meegaat: de basis, gecorrigeerd voor verkeer en vrachtverkeer.</dd>
+        <dt>basis</dt><dd>Gemiddelde levensduur van het materiaal van de deklaag.<small>Standaard ZOAB 12, dicht asfalt (DAB) 18, cementbeton 30 en klinkers 20 jaar; in te stellen bij Parameters.</small></dd>
+        <dt>deklaagtype</dt><dd>Het materiaal van de bovenste laag van de weg, uit WEGGEG van Rijkswaterstaat.</dd>
+        <dt>verkeersfactor</dt><dd>Correctie voor de drukte. Drukker dan gemiddeld (30.700 voertuigen per werkdag) geeft een factor onder 1, dus een kortere levensduur; rustiger geeft een factor boven 1.<small>1 − gewicht × (intensiteit ÷ 30.700 − 1), begrensd tussen 0,5 en 1,3. Intensiteit uit INWEVA 2025.</small></dd>
+        <dt>vrachtfactor</dt><dd>Correctie voor het aandeel vrachtverkeer, dat het wegdek veel zwaarder belast dan personenauto's. Meer vracht dan gemiddeld (16,6%) maakt de levensduur korter.<small>1 − gewicht × (vracht% − 16,6) ÷ 16,6, begrensd tussen 0,5 en 1,3.</small></dd>
+        <dt>leeftijd</dt><dd>Hoeveel jaar de huidige deklaag er al ligt. Afgeleid uit de wijzigingen van het deklaagtype in 2004–2026 en uit afgerond onderhoud; is dat er niet, dan is het vak grijs.</dd>
+        <dt>restduur</dt><dd>Hoeveel jaar de deklaag nog meegaat. Negatief betekent dat het vak nu al over zijn levensduur is (achterstallig).</dd>
+        <dt>vandaag</dt><dd>De datum waarop de berekening start (december 2026). Met de tijdbalk kijk je vooruit; de prognose zelf verandert daardoor niet.</dd>
+        <dt>start</dt><dd>Verwachte startdatum van het onderhoud. Achterstallige vakken worden verdeeld over de inhaalperiode, de oudste eerst.</dd>
+        <dt>duur onderhoudswerk</dt><dd>Hoe lang het werk aan een vak duurt (standaard 8 weken); in die tijd is het vak blauw.</dd>
+        <dt>gereed</dt><dd>Wanneer het onderhoud klaar is. Daarna begint een nieuwe deklaag met dezelfde levensduur.</dd>
+      </dl>
+      <dl class="vars m-bruggen" aria-label="Uitleg van de variabelen">
+        <dt>levensduur</dt><dd>Hoeveel jaar de brug naar verwachting meegaat tot groot onderhoud of renovatie: de basis, gecorrigeerd voor verkeer en vrachtverkeer.</dd>
+        <dt>basis</dt><dd>Gemiddelde tijd tot renovatie voor dit soort brug.<small>Standaard viaduct, vaste brug en ecoduct 70 jaar, beweegbare brug en fiets- of voetbrug 50 jaar; in te stellen bij Parameters.</small></dd>
+        <dt>brugtype</dt><dd>Het soort kunstwerk (viaduct, vaste of beweegbare brug, ecoduct, fietsbrug), uit Kerngis kunstwerken van Rijkswaterstaat.</dd>
+        <dt>verkeersfactor</dt><dd>Correctie voor de drukte op de weg bij de brug. Drukker dan gemiddeld (30.700 voertuigen per werkdag) geeft een kortere levensduur.<small>1 − gewicht × (intensiteit ÷ 30.700 − 1), begrensd tussen 0,5 en 1,3.</small></dd>
+        <dt>vrachtfactor</dt><dd>Correctie voor het aandeel vrachtverkeer, dat een brug zwaarder belast. Meer vracht dan gemiddeld (16,6%) maakt de levensduur korter.<small>1 − gewicht × (vracht% − 16,6) ÷ 16,6, begrensd tussen 0,5 en 1,3.</small></dd>
+        <dt>restduur</dt><dd>Hoeveel jaar de brug nog meegaat tot renovatie. Negatief betekent dat de brug nu al over zijn levensduur is.</dd>
+        <dt>leeftijd</dt><dd>Hoe oud de brug is: vandaag min het bouwjaar.</dd>
+        <dt>bouwjaar</dt><dd>Het jaar van aanleg uit het kunstwerkenbestand van Rijkswaterstaat. Zonder bouwjaar is de brug grijs.</dd>
+        <dt>vandaag</dt><dd>De datum waarop de berekening start (december 2026).</dd>
+        <dt>start</dt><dd>Verwachte start van de renovatie. Achterstallige bruggen worden verdeeld over de inhaalperiode, de oudste eerst.</dd>
+        <dt>duur renovatie</dt><dd>Hoe lang een renovatie duurt (standaard 52 weken); in die tijd is de brug blauw.</dd>
+        <dt>gereed</dt><dd>Wanneer de renovatie klaar is. Daarna begint een nieuwe levensduur.</dd>
+      </dl>
+      <p class="note m-wegen">Vakken die nu al over hun levensduur zijn, worden ingepland binnen de inhaalperiode, de oudste eerst. Vakken met door Rijkswaterstaat gepland onderhoud starten in 2027. Aaneengesloten vakken worden samen als één werk uitgevoerd. Na onderhoud begint een nieuwe deklaag met dezelfde levensduur.</p>
+      <p class="note m-bruggen">Dezelfde formules als bij de wegen, met de gegevens van de brug: het bouwjaar uit het kunstwerkenbestand van Rijkswaterstaat en het verkeer van de rijksweg bij de brug. De levensduur is hier de tijd tot groot onderhoud of renovatie. Bruggen die nu al over hun levensduur zijn, worden ingepland binnen de inhaalperiode, de oudste eerst. Bruggen zonder bouwjaar zijn grijs: daarover is (nog) geen informatie.</p>
+      <p class="note">Wijzigingen in de parameters en de peildatum worden direct op de kaart doorgerekend.</p>
+        </section>
+        <section>
+          <h2>Bronnen en beperkingen</h2>
+      <p class="note">Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025 werkdagintensiteiten, Staat van de Infrastructuur 2026 en Kerngis droog kunstwerken (bruggen en viaducten, met bouwjaar). Ondergrond: CBS/PDOK provinciegrenzen 2025 (landgebied), BRT TOP10NL voor de Marker Wadden, TOP250NL voor meren, rivieren en kanalen. Ingezoomd: BRT-Achtergrondkaart (Kadaster) en PDOK Luchtfoto (Beeldmateriaal Nederland), CC BY 4.0.</p>
+      <p class="note m-wegen">Het aanlegjaar is niet openbaar. Het wordt afgeleid uit wijzigingen van het deklaagtype en uit gemelde afgeronde werkzaamheden. Vakken zonder afleidbaar aanlegjaar zijn grijs (geen informatie). De prognose is indicatief en geen planning van Rijkswaterstaat.</p>
+      <p class="note m-bruggen">Het materiaal van de meeste bruggen staat niet in de open data; de levensduur hangt daarom af van het brugtype. Het verkeer komt van het dichtstbijzijnde hectovak (binnen 60 m); bij een viaduct óver de snelweg is dat het verkeer eronder, wat de prognose minder zeker maakt. De prognose is indicatief en geen planning van Rijkswaterstaat.</p>
+        </section>
+      </div>
+      <div class="settings middel" id="drop-param" role="dialog" aria-label="Parameters" hidden>
+        <h2>Parameters</h2>
+        <div class="ctl" id="ctl"></div>
+      </div>
+      <button type="button" class="gear" id="gear" aria-label="Instellingen" aria-expanded="false" aria-controls="settings" data-drop="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
       <div class="settings" id="settings" role="dialog" aria-label="Instellingen" hidden>
         <h2>Instellingen</h2>
         <details class="set-groep">
-          <summary>Mode <span class="set-waarde" id="modus-waarde"></span></summary>
-          <fieldset>
-            <legend class="sr">Mode</legend>
-            <label><input type="radio" name="modus" value="wegen" id="modus-wegen"> (Snel)wegen</label>
-            <label><input type="radio" name="modus" value="bruggen" id="modus-bruggen"> Bruggen</label>
-          </fieldset>
-        </details>
-        <details class="set-groep" style="border-top:0">
           <summary>Kaartweergave <span class="set-waarde" id="kaart-waarde"></span></summary>
           <fieldset>
             <legend class="sr">Kaartweergave</legend>
@@ -264,11 +355,18 @@ table.kv small { color: var(--muted); }
     <div class="zoom"><button id="zin" aria-label="Inzoomen">+</button><button id="zout" aria-label="Uitzoomen">−</button><button id="zhome" aria-label="Heel Nederland">NL</button></div>
     <div class="scale" id="scale" aria-hidden="true"><span class="bar" id="scalebar"></span><span class="lbl" id="scalelbl"></span></div>
     <div class="status" id="status">Gegevens laden…</div>
-    <button type="button" class="klap paneelknop" id="paneelknop" aria-controls="paneel" aria-expanded="true">Paneel inklappen ›</button>
     <div class="popup" id="popup" role="dialog" aria-label="Details" hidden>
       <button type="button" class="sluit" id="popupsluit" aria-label="Sluiten">×</button>
-      <h2 class="m-wegen">Geselecteerd hectovak</h2><h2 class="m-bruggen">Geselecteerde brug</h2>
-      <div id="popupbody"></div>
+      <div id="routedeel" hidden>
+        <h2>Onderhoud op je route</h2>
+        <div id="routeinfo"></div>
+      </div>
+      <div id="detaildeel" hidden>
+        <h2 class="m-wegen">Geselecteerd hectovak</h2><h2 class="m-bruggen">Geselecteerde brug</h2>
+        <button type="button" class="terug" id="terug" hidden>‹ Terug naar je route</button>
+        <div class="rijbaan m-wegen" id="rijbaan" role="group" aria-label="Rijbaan" hidden></div>
+        <div id="popupbody"></div>
+      </div>
     </div>
     <div class="kaartmelding" id="kaartmelding" hidden></div>
     <div class="attrib" id="attrib"></div>
@@ -293,49 +391,6 @@ table.kv small { color: var(--muted); }
     </div>
   </div>
 
-  <aside id="paneel">
-    <section id="routesec" hidden>
-      <h2>Onderhoud op je route</h2>
-      <div id="routeinfo"></div>
-    </section>
-
-    <section>
-      <h2 class="m-wegen">Geselecteerd hectovak</h2><h2 class="m-bruggen">Geselecteerde brug</h2>
-      <div id="detail"></div>
-    </section>
-
-    <section>
-      <h2>Rekenmodel</h2>
-      <div class="formula m-wegen">levensduur = basis(deklaagtype)
-          × verkeersfactor
-          × vrachtfactor
-restduur  = levensduur − leeftijd
-start     = vandaag + restduur
-gereed    = start + duur onderhoudswerk</div>
-      <div class="formula m-bruggen">levensduur = basis(brugtype)
-          × verkeersfactor
-          × vrachtfactor
-restduur  = levensduur − leeftijd
-leeftijd  = vandaag − bouwjaar
-start     = vandaag + restduur
-gereed    = start + duur renovatie</div>
-      <p class="note m-wegen">Vakken die nu al over hun levensduur zijn, worden ingepland binnen de inhaalperiode, de oudste eerst. Vakken met door Rijkswaterstaat gepland onderhoud starten in 2027. Aaneengesloten vakken worden samen als één werk uitgevoerd. Na onderhoud begint een nieuwe deklaag met dezelfde levensduur.</p>
-      <p class="note m-bruggen">Dezelfde formules als bij de wegen, met de gegevens van de brug: het bouwjaar uit het kunstwerkenbestand van Rijkswaterstaat en het verkeer van de rijksweg bij de brug. De levensduur is hier de tijd tot groot onderhoud of renovatie. Bruggen die nu al over hun levensduur zijn, worden ingepland binnen de inhaalperiode, de oudste eerst. Bruggen zonder bouwjaar zijn grijs: daarover is (nog) geen informatie.</p>
-      <p class="note">Wijzigingen in de parameters en de peildatum worden direct op de kaart doorgerekend.</p>
-    </section>
-
-    <section>
-      <h2>Parameters</h2>
-      <div class="ctl" id="ctl"></div>
-    </section>
-
-    <section>
-      <h2>Bronnen en beperkingen</h2>
-      <p class="note">Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025 werkdagintensiteiten, Staat van de Infrastructuur 2026 en Kerngis droog kunstwerken (bruggen en viaducten, met bouwjaar). Ondergrond: CBS/PDOK provinciegrenzen 2025 (landgebied), BRT TOP10NL voor de Marker Wadden, TOP250NL voor meren, rivieren en kanalen. Ingezoomd: BRT-Achtergrondkaart (Kadaster) en PDOK Luchtfoto (Beeldmateriaal Nederland), CC BY 4.0.</p>
-      <p class="note m-wegen">Het aanlegjaar is niet openbaar. Het wordt afgeleid uit wijzigingen van het deklaagtype en uit gemelde afgeronde werkzaamheden. Vakken zonder afleidbaar aanlegjaar zijn grijs (geen informatie). De prognose is indicatief en geen planning van Rijkswaterstaat.</p>
-      <p class="note m-bruggen">Het materiaal van de meeste bruggen staat niet in de open data; de levensduur hangt daarom af van het brugtype. Het verkeer komt van het dichtstbijzijnde hectovak (binnen 60 m); bij een viaduct óver de snelweg is dat het verkeer eronder, wat de prognose minder zeker maakt. De prognose is indicatief en geen planning van Rijkswaterstaat.</p>
-    </section>
-  </aside>
 </div>
 
 <script>
@@ -953,15 +1008,52 @@ const BRON = {
 };
 const LABEL = { good: "Meer dan 3 jaar", warn: "1 tot 3 jaar", bad: "Minder dan 1 jaar", unknown: "Geen informatie", maint: "In onderhoud" };
 const LEEG = { wegen: "Selecteer een wegvak op de kaart voor de prognose en de onderbouwing.", bruggen: "Selecteer een brug of viaduct op de kaart voor de prognose en de onderbouwing." };
+let detailOpen = false, routeDicht = false;
+function werkPopup() {
+  const dd = document.getElementById("detaildeel"), rd = document.getElementById("routedeel");
+  dd.hidden = !detailOpen;
+  rd.hidden = detailOpen || !route || routeDicht;
+  document.getElementById("terug").hidden = !(detailOpen && route);
+  document.getElementById("popup").hidden = dd.hidden && rd.hidden;
+}
 function leegDetail() {
-  document.getElementById("detail").innerHTML = `<p class="empty">${LEEG[modus]}</p>`;
-  document.getElementById("popup").hidden = true;
+  detailOpen = false;
+  document.getElementById("popupbody").innerHTML = "";
+  document.getElementById("rijbaan").hidden = true;
+  werkPopup();
 }
 function zetDetail(html) {
-  document.getElementById("detail").innerHTML = html;
-  const pop = document.getElementById("popup");
+  detailOpen = true;
   document.getElementById("popupbody").innerHTML = html;
-  pop.hidden = !document.getElementById("app").classList.contains("zonder-paneel");
+  zetRijbaan();
+  werkPopup();
+}
+/* Rijbaanschakelaar: wissel tussen de linker- (Li) en rechterrijbaan (Re) van dezelfde weg */
+let tegenIdx = null;
+function tegenhanger(i) {
+  const h = H[i]; if (!h || h.zijde === "M") return -1;
+  if (!tegenIdx) { tegenIdx = new Map(); H.forEach((o, k) => { const key = o.weg + o.zijde; (tegenIdx.get(key) || tegenIdx.set(key, []).get(key)).push(k); }); }
+  const lijst = tegenIdx.get(h.weg + (h.zijde === "R" ? "L" : "R")); if (!lijst) return -1;
+  let best = -1, bd = 6;
+  for (const k of lijst) { const d = Math.abs(H[k].hm - h.hm); if (d < bd || (d === bd && best >= 0 && segDist2((h.x1 + h.x2) / 2, (h.y1 + h.y2) / 2, H[k]) < segDist2((h.x1 + h.x2) / 2, (h.y1 + h.y2) / 2, H[best]))) { bd = d; best = k; } }
+  return best;
+}
+function zetRijbaan() {
+  const rb = document.getElementById("rijbaan");
+  if (modus !== "wegen" || selected < 0 || !H[selected]) { rb.hidden = true; return; }
+  const h = H[selected]; rb.hidden = false; rb.dataset.zijde = h.zijde;
+  if (h.zijde === "M") { rb.innerHTML = `<span class="rijbaan-note">Enkelbaans: één rijbaan voor beide richtingen</span>`; return; }
+  const j = tegenhanger(selected), kan = j >= 0 && (!zicht || zicht[j]);
+  const knop = (z, tekst) => {
+    const eigen = h.zijde === z;
+    return `<button type="button" data-z="${z}" aria-pressed="${eigen}"${!eigen && !kan ? ` disabled title="Geen gegevens voor de andere rijbaan"` : ""}>${tekst}</button>`;
+  };
+  rb.innerHTML = knop("L", "Linkerrijbaan (Li)") + knop("R", "Rechterrijbaan (Re)");
+  rb.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.z === H[selected].zijde || !kan) return;
+    rb.dataset.zijde = b.dataset.z;
+    setTimeout(() => { selected = j; showDetail(j); draw(); rb.querySelector(`[data-z="${b.dataset.z}"]`)?.focus(); }, 180);
+  }));
 }
 function resterend(z) {
   return `<strong>${z.rest < 1 ? (Math.round(z.rest * 12) < 1 ? "&lt; 1" : Math.round(z.rest * 12)) : nf1.format(z.rest)}</strong><span>${z.rest < 1 ? (Math.round(z.rest * 12) === 1 ? "maand" : "maanden") : "jaar"} tot onderhoud</span>`;
@@ -1046,32 +1138,32 @@ function showDetailB(j) {
 
 /* ---------- Bediening ---------- */
 const CONTROLS = [
-  { k: "levensduur.ZOAB", label: "Levensduur ZOAB", min: 6, max: 20, step: 1, unit: " jaar" },
-  { k: "levensduur.DAB", label: "Levensduur dicht asfalt (DAB)", min: 8, max: 30, step: 1, unit: " jaar" },
-  { k: "levensduur.CB", label: "Levensduur cementbeton", min: 15, max: 50, step: 1, unit: " jaar" },
-  { k: "intensiteitGewicht", label: "Gewicht verkeersintensiteit", min: 0, max: 0.5, step: 0.05, hint: "0 = intensiteit niet meegenomen" },
-  { k: "vrachtGewicht", label: "Gewicht vrachtaandeel", min: 0, max: 0.5, step: 0.05, hint: "0 = vrachtaandeel niet meegenomen" },
+  { k: "levensduur.ZOAB", label: "Levensduur ZOAB", min: 6, max: 20, step: 1, unit: " jaar", hint: "Zeer open asfaltbeton, het stille en waterdoorlatende asfalt op de meeste snelwegen" },
+  { k: "levensduur.DAB", label: "Levensduur dicht asfalt (DAB)", min: 8, max: 30, step: 1, unit: " jaar", hint: "Dicht asfaltbeton, vooral op N-wegen, op- en afritten" },
+  { k: "levensduur.CB", label: "Levensduur cementbeton", min: 15, max: 50, step: 1, unit: " jaar", hint: "Betonnen wegdek: duurder, maar gaat veel langer mee" },
+  { k: "intensiteitGewicht", label: "Gewicht verkeersintensiteit", min: 0, max: 0.5, step: 0.05, hint: "Hoe sterk drukte de levensduur verkort; 0 = intensiteit niet meegenomen" },
+  { k: "vrachtGewicht", label: "Gewicht vrachtaandeel", min: 0, max: 0.5, step: 0.05, hint: "Hoe sterk vrachtverkeer de levensduur verkort; 0 = niet meegenomen" },
   { k: "onbekendeLeeftijd", label: "Aangenomen leeftijd bij onbekend aanlegjaar", min: 0, max: 1, step: 0.1, hint: "Als fractie van de levensduur; 0,5 = halverwege" },
   { k: "ongezienVervangenNa", label: "Grens vermoedelijke vervanging (× levensduur)", min: 1, max: 3, step: 0.1, hint: "Oudere registraties worden als onbekend behandeld" },
-  { k: "onderhoudWeken", label: "Duur onderhoudswerk per vak", min: 1, max: 26, step: 1, unit: " weken" },
+  { k: "onderhoudWeken", label: "Duur onderhoudswerk per vak", min: 1, max: 26, step: 1, unit: " weken", hint: "Zo lang is een vak in onderhoud (blauw op de kaart)" },
   { k: "inhaalJaren", label: "Inhaalperiode achterstallig onderhoud", min: 1, max: 10, step: 0.5, unit: " jaar", hint: "Vakken die nu al over hun levensduur zijn" },
   { k: "bundelKm", label: "Werken bundelen tot", min: 0, max: 10, step: 0.5, unit: " km", hint: "Aaneengesloten vakken worden samen onderhouden; 0 = per vak van 100 m" },
-  { k: "onbekendGrijs", label: "Vakken zonder informatie (onbekende leeftijd) grijs weergeven", type: "check" },
-  { k: "alleenPlanning2027", label: "Alleen vakken met gepland onderhoud in 2027", type: "check" },
-  { k: "gebruikEersteRegistratie", label: "Eerste registratiejaar gebruiken als aanlegjaar van nieuwe wegen", type: "check" }
+  { k: "onbekendGrijs", label: "Vakken zonder informatie (onbekende leeftijd) grijs weergeven", type: "check", hint: "Uit: schatting met de aangenomen leeftijd hierboven" },
+  { k: "alleenPlanning2027", label: "Alleen vakken met gepland onderhoud in 2027", type: "check", hint: "Volgens de Staat van de Infrastructuur 2026 van Rijkswaterstaat" },
+  { k: "gebruikEersteRegistratie", label: "Eerste registratiejaar gebruiken als aanlegjaar van nieuwe wegen", type: "check", hint: "Een weg die pas na 2004 in de data verschijnt, is vermoedelijk toen aangelegd" }
 ];
 const CONTROLS_B = [
   { k: "levensduur.Viaduct", label: "Levensduur viaduct", min: 30, max: 120, step: 5, unit: " jaar", hint: "Jaren tot groot onderhoud of renovatie" },
-  { k: "levensduur.Vaste brug", label: "Levensduur vaste brug", min: 30, max: 120, step: 5, unit: " jaar" },
-  { k: "levensduur.Beweegbare brug", label: "Levensduur beweegbare brug", min: 20, max: 100, step: 5, unit: " jaar" },
-  { k: "levensduur.Ecoduct", label: "Levensduur ecoduct", min: 30, max: 120, step: 5, unit: " jaar" },
-  { k: "levensduur.Fiets- of voetbrug", label: "Levensduur fiets- of voetbrug", min: 20, max: 100, step: 5, unit: " jaar" },
-  { k: "intensiteitGewicht", label: "Gewicht verkeersintensiteit", min: 0, max: 0.5, step: 0.05, hint: "0 = intensiteit niet meegenomen" },
-  { k: "vrachtGewicht", label: "Gewicht vrachtaandeel", min: 0, max: 0.5, step: 0.05, hint: "0 = vrachtaandeel niet meegenomen" },
-  { k: "onderhoudWeken", label: "Duur renovatie per brug", min: 4, max: 156, step: 4, unit: " weken" },
+  { k: "levensduur.Vaste brug", label: "Levensduur vaste brug", min: 30, max: 120, step: 5, unit: " jaar", hint: "Brug over water of een weg die niet open kan" },
+  { k: "levensduur.Beweegbare brug", label: "Levensduur beweegbare brug", min: 20, max: 100, step: 5, unit: " jaar", hint: "Bruggen die open kunnen; de bewegende delen slijten sneller" },
+  { k: "levensduur.Ecoduct", label: "Levensduur ecoduct", min: 30, max: 120, step: 5, unit: " jaar", hint: "Natuurbrug voor dieren over de weg" },
+  { k: "levensduur.Fiets- of voetbrug", label: "Levensduur fiets- of voetbrug", min: 20, max: 100, step: 5, unit: " jaar", hint: "Lichtere bruggen voor fietsers en voetgangers" },
+  { k: "intensiteitGewicht", label: "Gewicht verkeersintensiteit", min: 0, max: 0.5, step: 0.05, hint: "Hoe sterk drukte de levensduur verkort; 0 = intensiteit niet meegenomen" },
+  { k: "vrachtGewicht", label: "Gewicht vrachtaandeel", min: 0, max: 0.5, step: 0.05, hint: "Hoe sterk vrachtverkeer de levensduur verkort; 0 = niet meegenomen" },
+  { k: "onderhoudWeken", label: "Duur renovatie per brug", min: 4, max: 156, step: 4, unit: " weken", hint: "Zo lang is een brug in renovatie (blauw op de kaart)" },
   { k: "inhaalJaren", label: "Inhaalperiode achterstallige bruggen", min: 1, max: 25, step: 1, unit: " jaar", hint: "Bruggen die nu al over hun levensduur zijn" },
   { k: "onbekendeLeeftijd", label: "Aangenomen leeftijd zonder bouwjaar", min: 0, max: 1, step: 0.1, hint: "Alleen als grijs weergeven uit staat; 0,5 = halverwege" },
-  { k: "onbekendGrijs", label: "Bruggen zonder bouwjaar grijs weergeven (geen informatie)", type: "check" }
+  { k: "onbekendGrijs", label: "Bruggen zonder bouwjaar grijs weergeven (geen informatie)", type: "check", hint: "Uit: schatting met de aangenomen leeftijd hierboven" }
 ];
 const getK = (o, k) => k.split(".").reduce((a, b) => a[b], o);
 const setK = (o, k, v) => { const p = k.split("."); const last = p.pop(); p.reduce((a, b) => a[b], o)[last] = v; };
@@ -1083,7 +1175,7 @@ function buildControls() {
     const lab = document.createElement("label");
     if (c.type === "check") {
       lab.className = "check";
-      lab.innerHTML = `<input type="checkbox" id="${id}"><span>${c.label}</span>`;
+      lab.innerHTML = `<input type="checkbox" id="${id}"><span>${c.label}${c.hint ? `<span class="hint" style="display:block">${c.hint}</span>` : ""}</span>`;
       const inp = lab.querySelector("input"); inp.checked = getK(Q, c.k);
       inp.addEventListener("change", () => { setK(Q, c.k, inp.checked); herreken(); });
     } else {
@@ -1413,14 +1505,13 @@ async function berekenRoute() {
   zichtB = new Uint8Array(B.length); B.forEach((b, j) => { if (b.weg != null && opRoute.has(b.weg + ":" + b.hm)) zichtB[j] = 1; });
   route.opRoute = opRoute;
   if (selected >= 0 && !(modus === "bruggen" ? zichtB[selected] : zicht[selected])) { selected = -1; leegDetail(); }
-  document.getElementById("routesec").hidden = false;
+  routeDicht = false; werkPopup();
   herkleur();
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const [x1, y1, x2, y2] of route.punten) { minX = Math.min(minX, x1, x2); maxX = Math.max(maxX, x1, x2); minY = Math.min(minY, y1, y2); maxY = Math.max(maxY, y1, y2); }
   for (const i of pad) { const h = H[i]; minX = Math.min(minX, h.x1); maxX = Math.max(maxX, h.x1); minY = Math.min(minY, h.y1); maxY = Math.max(maxY, h.y1); }
   for (const [k, i] of exPad) { const [x, y] = EX[k].p[i]; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
   zoomNaar(minX, maxX, minY, maxY);
-  document.getElementById("routesec").scrollIntoView({ block: "nearest" });
 }
 const kort = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric" });
 const kortTxt = x => kort.format(naarDatum(x));
@@ -1516,7 +1607,7 @@ function wisRoute(velden = true, herteken = true) {
   if (velden) { rvan.value = ""; rnaar.value = ""; }
   rwis.hidden = !rvan.value && !rnaar.value; routemsg.hidden = true;
   if (!route) return;
-  route = null; zicht = null; zichtB = null; document.getElementById("routesec").hidden = true;
+  route = null; zicht = null; zichtB = null; werkPopup();
   if (herteken) { herkleur(); fitNL(); }
 }
 [rvan, rnaar].forEach(el => {
@@ -1573,7 +1664,6 @@ zetPeildatum(T0);
 
 /* ---------- Instellingen ---------- */
 {
-  const gear = document.getElementById("gear"), paneel = document.getElementById("settings");
   const zetThema = k => {
     if (k === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", k);
     document.getElementById("thema-" + k).checked = true;
@@ -1590,7 +1680,6 @@ zetPeildatum(T0);
     modus = k;
     document.getElementById("app").dataset.modus = k;
     document.getElementById("modus-" + k).checked = true;
-    document.getElementById("modus-waarde").textContent = k === "bruggen" ? "Bruggen" : "(Snel)wegen";
     document.getElementById("map").setAttribute("aria-label", k === "bruggen" ? "Kaart van de bruggen en viaducten van Rijkswaterstaat, gekleurd naar verwachte jaren tot renovatie" : "Kaart van de rijkswegen, gekleurd naar verwachte jaren tot onderhoud");
     try { localStorage.setItem("wegdekwijzer-modus", k); } catch (e) {}
     buildControls();
@@ -1612,34 +1701,37 @@ zetPeildatum(T0);
   zetKaart(bk === "satelliet" ? "satelliet" : "wegen");
   document.querySelectorAll('input[name="modus"]').forEach(r => r.addEventListener("change", () => zetModus(r.value)));
   document.querySelectorAll('input[name="kaart"]').forEach(r => r.addEventListener("change", () => zetKaart(r.value)));
-  const open = v => { paneel.hidden = !v; gear.setAttribute("aria-expanded", v); };
-  gear.addEventListener("click", e => { e.stopPropagation(); open(paneel.hidden); });
-  paneel.addEventListener("click", e => e.stopPropagation());
-  document.addEventListener("click", () => open(false));
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !paneel.hidden) { open(false); gear.focus(); } });
+  // Menuknoppen in de banner (Mode, Bronnen & Rekenmodel, Parameters) en het tandwiel: steeds één uitklapmenu open
+  const knoppen = [...document.querySelectorAll("[data-drop]")];
+  const sluitAlles = (behalve) => knoppen.forEach(k => { if (k !== behalve) { document.getElementById(k.dataset.drop).hidden = true; k.setAttribute("aria-expanded", "false"); } });
+  knoppen.forEach(k => {
+    const d = document.getElementById(k.dataset.drop);
+    k.addEventListener("click", e => { e.stopPropagation(); sluitAlles(k); const v = d.hidden; d.hidden = !v; k.setAttribute("aria-expanded", v); });
+    d.addEventListener("click", e => e.stopPropagation());
+  });
+  document.addEventListener("click", () => sluitAlles());
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const k = knoppen.find(k => k.getAttribute("aria-expanded") === "true");
+    if (k) { sluitAlles(); k.focus(); }
+  });
 }
 
-/* ---------- Paneel en tijdbalk inklappen ---------- */
+/* ---------- Tijdbalk inklappen, pop-up sluiten ---------- */
 {
-  const app = document.getElementById("app"), pk = document.getElementById("paneelknop"), tk = document.getElementById("tijdknop"), pop = document.getElementById("popup");
-  const zetPaneel = open => {
-    app.classList.toggle("zonder-paneel", !open);
-    pk.textContent = open ? "Paneel inklappen ›" : "‹ Paneel tonen";
-    pk.setAttribute("aria-expanded", open);
-    pop.hidden = open || (selected < 0 && selEx < 0);
-    try { localStorage.setItem("wegdekwijzer-paneel", open ? "open" : "dicht"); } catch (e) {}
-  };
+  const app = document.getElementById("app"), tk = document.getElementById("tijdknop");
   const zetTijd = open => {
     app.classList.toggle("tijd-dicht", !open);
     tk.textContent = open ? "Inklappen ▾" : "Uitklappen ▴";
     tk.setAttribute("aria-expanded", open);
     try { localStorage.setItem("wegdekwijzer-tijdbalk", open ? "open" : "dicht"); } catch (e) {}
   };
-  pk.addEventListener("click", () => zetPaneel(app.classList.contains("zonder-paneel")));
   tk.addEventListener("click", () => zetTijd(app.classList.contains("tijd-dicht")));
-  document.getElementById("popupsluit").addEventListener("click", () => { pop.hidden = true; selected = -1; selEx = -1; leegDetail(); draw(); });
-  let bp = null, bt = null; try { bp = localStorage.getItem("wegdekwijzer-paneel"); bt = localStorage.getItem("wegdekwijzer-tijdbalk"); } catch (e) {}
-  zetPaneel(bp !== "dicht"); zetTijd(bt !== "dicht");
+  const sluitDetail = () => { selected = -1; selEx = -1; leegDetail(); draw(); };
+  document.getElementById("popupsluit").addEventListener("click", () => { if (detailOpen) sluitDetail(); else { routeDicht = true; werkPopup(); } });
+  document.getElementById("terug").addEventListener("click", sluitDetail);
+  let bt = null; try { bt = localStorage.getItem("wegdekwijzer-tijdbalk"); } catch (e) {}
+  zetTijd(bt !== "dicht");
 }
 
 buildControls();

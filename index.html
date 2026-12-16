@@ -1068,7 +1068,7 @@ function showDetail(i) {
     <div class="loc">${naam} ${{ R: "Re", L: "Li", M: "" }[h.zijde]} <span class="hm">hm ${nf1.format(h.hm / 10)}</span></div>
     <div class="note">${h.district}${h.zijde === "M" ? ", enkelbaans (beide richtingen)" : ""}</div>
     <div class="big"><strong>Geen informatie</strong><span class="tag"><i style="background:var(--unknown)"></i>grijs</span></div>
-    <div class="note">Voor dit vak is uit de open data geen aanlegjaar af te leiden, dus is er geen betrouwbare prognose. Zet bij Parameters “Vakken zonder informatie grijs weergeven” uit voor een schatting.</div>
+    <div class="note">${/^Provincie/.test(h.district) ? "Voor deze provinciale weg zijn deklaagtype, aanlegjaar en verkeer niet als open data beschikbaar, dus is er geen betrouwbare prognose." : "Voor dit vak is uit de open data geen aanlegjaar af te leiden, dus is er geen betrouwbare prognose."} Zet bij Parameters “Vakken zonder informatie grijs weergeven” uit voor een schatting.</div>
     <table class="kv">
       <tr><th>Deklaag</th><td>${h.type ?? "onbekend"}</td></tr>
       <tr><th>Aanlegjaar</th><td>${(BRON[v.bron] || BRON.onbekend)(v.aanleg)}</td></tr>

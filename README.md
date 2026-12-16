@@ -4,14 +4,15 @@ Interactieve kaart van de rijkswegen (A-wegen en aansluitende N-wegen) met per h
 
 ## Functies
 - Kaart met kleur per hectovak: meer dan 3 jaar, 1–3 jaar, minder dan 1 jaar, in onderhoud, grijs = geen informatie
-- Mode (instellingen): (snel)wegen of bruggen en viaducten, met dezelfde formules
+- Menuknoppen in de oranje banner: **Mode** ((snel)wegen of bruggen en viaducten), **Bronnen & Rekenmodel** (formules met uitleg per variabele, bronnen en beperkingen) en **Parameters** (schuiven met uitleg)
 - Kaartweergave (instellingen): eigen wegenkaart (ingezoomd met straten en huizen, BRT-Achtergrondkaart) of satelliet (PDOK Luchtfoto)
 - Meren, rivieren en kanalen (TOP250NL)
-- Inklapbaar paneel en tijdbalk; met ingeklapt paneel verschijnt de info in een vakje op de kaart
+- Klik op een weg: de info verschijnt in een pop-up op de kaart, met bovenaan een schakelaar tussen de linker- (Li) en rechterrijbaan (Re)
+- Inklapbare tijdbalk
 - Tijdslider en datumvelden om tot 25 jaar vooruit te kijken
 - Zoeken op weg met filter op rijrichting, district en kilometers
 - Routewijzer: onderhoud op je dagelijkse route, van en naar plaatsen, straten en adressen (PDOK Locatieserver); de route loopt over rijkswegen, N-wegen en de stukken N-weg door dorpen en steden
-- Instellingen (tandwiel): Mode, Kaartweergave en Weergave (donker, licht of zoals het apparaat)
+- Instellingen (tandwiel): Kaartweergave en Weergave (donker, licht of zoals het apparaat)
 
 ## Bestanden
 - `index.html` – de website (alles in één bestand)

@@ -19,7 +19,7 @@ Interactieve kaart van de rijkswegen (A-wegen en aansluitende N-wegen) met per h
 - `hectovakken.json` – hectovakken met deklaag, aanlegjaar, verkeer en onderhoudsgegevens
 - `nl.json` – provinciegrenzen (CBS/PDOK 2025, landgebied) en Marker Wadden (BRT TOP10NL)
 - `plaatsen.json` – woonplaatsen met coördinaten (PDOK Locatieserver)
-- `bruggen.json` – bruggen en viaducten van Rijkswaterstaat met bouwjaar, type en verkeer (`scripts/build_bruggen.py`), plus ongeveer 1.600 bruggen en viaducten van de provincies op N-wegen uit de BGT, zonder bouwjaar en dus grijs (`scripts/build_bruggen_provincies.py`, daarna te draaien)
+- `bruggen.json` – bruggen en viaducten van Rijkswaterstaat met bouwjaar, type en verkeer (`scripts/build_bruggen.py`), plus ongeveer 1.800 bruggen en viaducten van de provincies op N-wegen uit de BGT (`scripts/build_bruggen_provincies.py`, daarna te draaien); alleen Zuid-Holland levert een bouwjaar, de rest is grijs
 - `water.json` – meren, rivieren en kanalen uit TOP250NL (`scripts/build_water.py`)
 - `grens.json` – landsgrens incl. binnen- en kustwater, voor het afknippen van de luchtfoto (`scripts/build_grens.py`)
 - `wegen_extra.json` – overige rijks- en provinciale wegen uit het NWB, grijs getekend want zonder gegevens (`scripts/build_wegen_extra.py`, daarna `scripts/vul_gaten.py` om N-wegen door dorpen en steden door te laten lopen)

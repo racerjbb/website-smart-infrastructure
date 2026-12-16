@@ -224,7 +224,7 @@ table.kv small { color: var(--muted); }
   <header>
     <div class="banner">
       <h1>Smart Infra</h1>
-      <div class="sub"><b>Wegdekwijzer</b><span class="m-wegen">Prognose resterende levensduur van de deklaag, rijkswegen, per hectovak (100 m)</span><span class="m-bruggen">Prognose groot onderhoud en renovatie van bruggen en viaducten van Rijkswaterstaat</span></div>
+      <div class="sub"><b>Wegdekwijzer</b><span class="m-wegen">Prognose resterende levensduur van de deklaag, rijkswegen, per hectovak (100 m)</span><span class="m-bruggen">Prognose groot onderhoud en renovatie van bruggen en viaducten van Rijkswaterstaat en de provincies</span></div>
       <nav class="menu" aria-label="Menu">
         <button type="button" class="menuknop" id="knop-modus" data-drop="drop-modus" aria-expanded="false" aria-controls="drop-modus">Mode</button>
         <button type="button" class="menuknop" id="knop-bronnen" data-drop="drop-bronnen" aria-expanded="false" aria-controls="drop-bronnen">Bronnen &amp; Rekenmodel</button>
@@ -270,12 +270,12 @@ gereed    = start + duur renovatie</div>
       <dl class="vars m-bruggen" aria-label="Uitleg van de variabelen">
         <dt>levensduur</dt><dd>Hoeveel jaar de brug naar verwachting meegaat tot groot onderhoud of renovatie: de basis, gecorrigeerd voor verkeer en vrachtverkeer.</dd>
         <dt>basis</dt><dd>Gemiddelde tijd tot renovatie voor dit soort brug.<small>Standaard viaduct, vaste brug en ecoduct 70 jaar, beweegbare brug en fiets- of voetbrug 50 jaar; in te stellen bij Parameters.</small></dd>
-        <dt>brugtype</dt><dd>Het soort kunstwerk (viaduct, vaste of beweegbare brug, ecoduct, fietsbrug), uit Kerngis kunstwerken van Rijkswaterstaat.</dd>
+        <dt>brugtype</dt><dd>Het soort kunstwerk (viaduct, vaste of beweegbare brug, ecoduct, fietsbrug), uit Kerngis kunstwerken van Rijkswaterstaat; bij provinciale bruggen uit de BGT.</dd>
         <dt>verkeersfactor</dt><dd>Correctie voor de drukte op de weg bij de brug. Drukker dan gemiddeld (30.700 voertuigen per werkdag) geeft een kortere levensduur.<small>1 − gewicht × (intensiteit ÷ 30.700 − 1), begrensd tussen 0,5 en 1,3.</small></dd>
         <dt>vrachtfactor</dt><dd>Correctie voor het aandeel vrachtverkeer, dat een brug zwaarder belast. Meer vracht dan gemiddeld (16,6%) maakt de levensduur korter.<small>1 − gewicht × (vracht% − 16,6) ÷ 16,6, begrensd tussen 0,5 en 1,3.</small></dd>
         <dt>restduur</dt><dd>Hoeveel jaar de brug nog meegaat tot renovatie. Negatief betekent dat de brug nu al over zijn levensduur is.</dd>
         <dt>leeftijd</dt><dd>Hoe oud de brug is: vandaag min het bouwjaar.</dd>
-        <dt>bouwjaar</dt><dd>Het jaar van aanleg uit het kunstwerkenbestand van Rijkswaterstaat. Zonder bouwjaar is de brug grijs.</dd>
+        <dt>bouwjaar</dt><dd>Het jaar van aanleg uit het kunstwerkenbestand van Rijkswaterstaat. Voor bruggen van de provincies is het bouwjaar niet landelijk als open data beschikbaar. Zonder bouwjaar is de brug grijs.</dd>
         <dt>vandaag</dt><dd>De datum waarop de berekening start (december 2026).</dd>
         <dt>start</dt><dd>Verwachte start van de renovatie. Achterstallige bruggen worden verdeeld over de inhaalperiode, de oudste eerst.</dd>
         <dt>duur renovatie</dt><dd>Hoe lang een renovatie duurt (standaard 52 weken); in die tijd is de brug blauw.</dd>
@@ -287,9 +287,9 @@ gereed    = start + duur renovatie</div>
         </section>
         <section>
           <h2>Bronnen en beperkingen</h2>
-      <p class="note">Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025 werkdagintensiteiten, Staat van de Infrastructuur 2026 en Kerngis droog kunstwerken (bruggen en viaducten, met bouwjaar). Ondergrond: CBS/PDOK provinciegrenzen 2025 (landgebied), BRT TOP10NL voor de Marker Wadden, TOP250NL voor meren, rivieren en kanalen. Ingezoomd: BRT-Achtergrondkaart (Kadaster) en PDOK Luchtfoto (Beeldmateriaal Nederland), CC BY 4.0.</p>
+      <p class="note">Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025 werkdagintensiteiten, Staat van de Infrastructuur 2026 en Kerngis droog kunstwerken (bruggen en viaducten, met bouwjaar). Bruggen en viaducten van de provincies: BGT overbruggingsdeel (bronhouder provincie, via PDOK), CC BY 4.0. Ondergrond: CBS/PDOK provinciegrenzen 2025 (landgebied), BRT TOP10NL voor de Marker Wadden, TOP250NL voor meren, rivieren en kanalen. Ingezoomd: BRT-Achtergrondkaart (Kadaster) en PDOK Luchtfoto (Beeldmateriaal Nederland), CC BY 4.0.</p>
       <p class="note m-wegen">Het aanlegjaar is niet openbaar. Het wordt afgeleid uit wijzigingen van het deklaagtype en uit gemelde afgeronde werkzaamheden. Vakken zonder afleidbaar aanlegjaar zijn grijs (geen informatie). De prognose is indicatief en geen planning van Rijkswaterstaat.</p>
-      <p class="note m-bruggen">Het materiaal van de meeste bruggen staat niet in de open data; de levensduur hangt daarom af van het brugtype. Het verkeer komt van het dichtstbijzijnde hectovak (binnen 60 m); bij een viaduct óver de snelweg is dat het verkeer eronder, wat de prognose minder zeker maakt. De prognose is indicatief en geen planning van Rijkswaterstaat.</p>
+      <p class="note m-bruggen">Het materiaal van de meeste bruggen staat niet in de open data; de levensduur hangt daarom af van het brugtype. Het verkeer komt van het dichtstbijzijnde hectovak (binnen 60 m); bij een viaduct óver de snelweg is dat het verkeer eronder, wat de prognose minder zeker maakt. De ongeveer 1.600 bruggen en viaducten van de provincies (N-wegen) komen uit de BGT; daarin staan geen bouwjaar en geen verkeer, dus ze zijn grijs. Alleen enkele provincies (onder meer Utrecht en Zuid-Holland) publiceren een eigen kunstwerkenbestand. De prognose is indicatief en geen planning van Rijkswaterstaat of de provincies.</p>
         </section>
       </div>
       <div class="settings middel" id="drop-param" role="dialog" aria-label="Parameters" hidden>
@@ -1104,16 +1104,17 @@ function showDetailB(j) {
   const b = B[j]; if (!b) return leegDetail();
   const v = predB[j], c = clsB[j], z = toestandB(j, T);
   const titel = esc(b.naam || b.type);
-  const plek = b.route ? `${esc(b.route)} <span class="hm">hm ${nf1.format(b.hm / 10)}</span>` : "";
+  const plek = b.route ? `${esc(b.route)}${b.hm != null ? ` <span class="hm">hm ${nf1.format(b.hm / 10)}</span>` : ""}` : "";
+  const prov = b.beheerder && b.beheerder !== "Rijkswaterstaat";
   const kop = `<div class="loc">${titel} ${plek}</div>
-    <div class="note">${esc(b.type)}${b.code ? `, kunstwerk ${esc(b.code)}` : ""}${b.district ? `, ${esc(b.district)}` : ""}${b.oppervlak ? `, ongeveer ${nf0.format(b.oppervlak)} m²` : ""}</div>`;
+    <div class="note">${esc(b.type)}${b.code ? `, kunstwerk ${esc(b.code)}` : ""}${b.district ? `, ${esc(b.district)}` : ""}${prov ? " (beheerder)" : ""}${b.oppervlak ? `, ongeveer ${nf0.format(b.oppervlak)} m²` : ""}</div>`;
   const vlaggen = `${b.gepland ? `<div class="flag">Rijkswaterstaat plant hier groot onderhoud of vernieuwing${b.svdi ? `: ${esc(b.svdi)}` : ""}.</div>` : ""}
     ${b.uitgesteld ? `<div class="flag">Rijkswaterstaat meldt bij deze brug uitgesteld onderhoud${b.svdi ? ` (${esc(b.svdi)})` : ""}.</div>` : ""}
     ${b.inspectie ? `<div class="flag">Rijkswaterstaat houdt hier een verhoogd inspectieregime aan.</div>` : ""}`;
   if (c === "unknown") {
     zetDetail(`${kop}
       <div class="big"><strong>Geen informatie</strong><span class="tag"><i style="background:var(--unknown)"></i>grijs</span></div>
-      <div class="note">Het bouwjaar van deze brug staat (nog) niet in de open data, dus er is geen prognose.</div>
+      <div class="note">${prov ? "Deze brug is van de provincie. In de landelijke open data (BGT) staan de ligging en het type, maar geen bouwjaar en geen verkeer, dus er is geen prognose." : "Het bouwjaar van deze brug staat (nog) niet in de open data, dus er is geen prognose."}</div>
       ${vlaggen}`);
     return;
   }
@@ -1591,7 +1592,7 @@ function toonRouteB() {
   const groep = (titel, kleur, lijst, bezig) => {
     if (!lijst.length) return "";
     lijst.sort((a, b) => a[1].ms - b[1].ms);
-    const max = 8, rij = ([j, z]) => { const b = B[j]; return `<li>${esc(b.naam || b.type)} <small>${b.route ? esc(b.route) + " km " + nf1.format(b.hm / 10) + ", " : ""}${bezig ? "gereed " + kortTxt(z.me) : "start " + kortTxt(z.ms) + ", gereed " + kortTxt(z.me)}</small></li>`; };
+    const max = 8, rij = ([j, z]) => { const b = B[j]; return `<li>${esc(b.naam || b.type)} <small>${b.route ? esc(b.route) + (b.hm != null ? " km " + nf1.format(b.hm / 10) : "") + ", " : ""}${bezig ? "gereed " + kortTxt(z.me) : "start " + kortTxt(z.ms) + ", gereed " + kortTxt(z.me)}</small></li>`; };
     return `<div class="rgroep"><h3><i style="background:var(--${kleur})"></i>${titel}<b>${lijst.length} ${lijst.length === 1 ? "brug" : "bruggen"}</b></h3><ul>${lijst.slice(0, max).map(rij).join("")}</ul>${lijst.length > max ? `<div class="meer">en nog ${lijst.length - max} bruggen</div>` : ""}</div>`;
   };
   document.getElementById("routeinfo").innerHTML = `
@@ -1680,7 +1681,7 @@ zetPeildatum(T0);
     modus = k;
     document.getElementById("app").dataset.modus = k;
     document.getElementById("modus-" + k).checked = true;
-    document.getElementById("map").setAttribute("aria-label", k === "bruggen" ? "Kaart van de bruggen en viaducten van Rijkswaterstaat, gekleurd naar verwachte jaren tot renovatie" : "Kaart van de rijkswegen, gekleurd naar verwachte jaren tot onderhoud");
+    document.getElementById("map").setAttribute("aria-label", k === "bruggen" ? "Kaart van de bruggen en viaducten van Rijkswaterstaat en de provincies, gekleurd naar verwachte jaren tot renovatie" : "Kaart van de rijkswegen, gekleurd naar verwachte jaren tot onderhoud");
     try { localStorage.setItem("wegdekwijzer-modus", k); } catch (e) {}
     buildControls();
     if (huidigeWeg) pasFilterToe(false);

@@ -19,7 +19,7 @@ Interactieve kaart van de rijkswegen (A-wegen en aansluitende N-wegen) met per h
 - `hectovakken.json` – hectovakken met deklaag, aanlegjaar, verkeer en onderhoudsgegevens
 - `nl.json` – provinciegrenzen (CBS/PDOK 2025, landgebied) en Marker Wadden (BRT TOP10NL)
 - `plaatsen.json` – woonplaatsen met coördinaten (PDOK Locatieserver)
-- `bruggen.json` – bruggen en viaducten van Rijkswaterstaat met bouwjaar, type en verkeer (`scripts/build_bruggen.py`)
+- `bruggen.json` – bruggen en viaducten van Rijkswaterstaat met bouwjaar, type en verkeer (`scripts/build_bruggen.py`), plus ongeveer 1.600 bruggen en viaducten van de provincies op N-wegen uit de BGT, zonder bouwjaar en dus grijs (`scripts/build_bruggen_provincies.py`, daarna te draaien)
 - `water.json` – meren, rivieren en kanalen uit TOP250NL (`scripts/build_water.py`)
 - `grens.json` – landsgrens incl. binnen- en kustwater, voor het afknippen van de luchtfoto (`scripts/build_grens.py`)
 - `wegen_extra.json` – overige rijks- en provinciale wegen uit het NWB, grijs getekend want zonder gegevens (`scripts/build_wegen_extra.py`, daarna `scripts/vul_gaten.py` om N-wegen door dorpen en steden door te laten lopen)
@@ -29,4 +29,4 @@ Interactieve kaart van de rijkswegen (A-wegen en aansluitende N-wegen) met per h
 Open de map in een terminal en start `python3 -m http.server 8000`, ga dan naar http://localhost:8000.
 
 ## Bronnen
-Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025, Staat van de Infrastructuur 2026, Kerngis droog kunstwerken. Kadaster/PDOK (CC BY 4.0): TOP250NL, BRT-Achtergrondkaart; Beeldmateriaal Nederland: Luchtfoto. De prognose is indicatief en geen planning van Rijkswaterstaat.
+Rijkswaterstaat open data (CC0): NWB hectovakken, WEGGEG verhardingen 2004–2026, INWEVA 2025, Staat van de Infrastructuur 2026, Kerngis droog kunstwerken. Kadaster/PDOK (CC BY 4.0): BGT overbruggingsdeel (provinciale bruggen), TOP250NL, BRT-Achtergrondkaart; Beeldmateriaal Nederland: Luchtfoto. De prognose is indicatief en geen planning van Rijkswaterstaat.
